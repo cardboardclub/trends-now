@@ -106,6 +106,8 @@ def fetch_live():
     m = re.search(r'"cfb2h":"([^"]+)"', page)
     BUILD = m.group(1) if m else None
     print("xsrf:", bool(XSRF), "build:", BUILD)
+    keys = re.findall(r"AF_initDataCallback\(\{key: '([^']+)'", page)
+    print("init blocks:", keys, "| 'seahawks' in page:", "seahawks" in page.lower())
     for lang, news in (("en-US", 0), ("en", 0), ("en-US", NUM_NEWS), ("en", NUM_NEWS)):
         try:
             trends = fetch_live_once(lang, news)
@@ -129,6 +131,7 @@ def fetch_live_once(lang, num_news):
     text = http(url, data=body, headers={
         "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
         "Origin": "https://trends.google.com",
+        "X-Same-Domain": "1",
         "Referer": "https://trends.google.com/trending?geo=" + GEO,
     })
     text = text.split("\n", 1)[1] if text.startswith(")]}'") else text
