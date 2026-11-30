@@ -20,3 +20,12 @@ Add an **Embed** widget and paste the page URL (with any preset parameters).
 The **+** button in the search interest widget opens the term editor (add/remove terms and groups, toggle related searches).
 Edits go through the Supabase edge function `trends-config` (source in `supabase/functions/trends-config`), which commits
 `terms.json` here; that push starts the `interest` workflow, and the site redeploys when it finishes (about 10 minutes).
+
+## Markets widget
+- Page: https://cardboardclub.github.io/trends-now/markets.html
+- Crypto is live in the browser (CoinGecko); stocks, indexes and commodities come from Yahoo Finance every 15 minutes (`markets.py`).
+- Coins and tickers live in `tickers.json`. Hover pauses a row; drag, scroll or use the arrows to move it.
+
+## Weather widget
+- Page: https://cardboardclub.github.io/trends-now/weather.html
+- `weather.py` builds `site/weather.json`: a 7-day Open-Meteo forecast on a 2° grid (refreshed every 3 hours), detected storm systems, and active National Weather Service warnings (every 15 minutes).

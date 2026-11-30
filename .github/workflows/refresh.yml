@@ -34,6 +34,12 @@ jobs:
       - name: Fetch trends
         run: python3 fetch.py site/data.json
 
+      - name: Fetch markets
+        run: python3 markets.py site/markets.json || echo "markets skipped"
+
+      - name: Fetch weather
+        run: python3 weather.py site/weather.json || echo "weather skipped"
+
       - uses: actions/configure-pages@v5
 
       - uses: actions/upload-pages-artifact@v3

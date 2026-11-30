@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Markets</title>
+<style>
+@font-face{font-family:"Mont";src:url(data:font/woff2;base64,__FONT__) format("woff2");font-weight:100 900;font-display:block}
+:root{--text:#EBDDDD;--dim:#A39B9B;--faint:#6B6565;--gold:#C8892E;--line:rgba(255,255,255,.07);--up:#74C69D;--dn:#FF8A6B}
+*{box-sizing:border-box}
+html,body{margin:0;background:transparent;color:var(--text);font-family:"Mont",system-ui,sans-serif;font-variant-numeric:tabular-nums;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+.wrap{padding:6px 4px 4px;display:flex;flex-direction:column;gap:8px}
+.head{display:flex;align-items:center;gap:8px}
+h1{margin:0;flex:1;font-weight:300;font-size:11px;letter-spacing:.18em;text-transform:uppercase}
+.fg{display:flex;align-items:center;gap:6px;text-decoration:none;color:inherit}
+.fg svg{width:58px;height:34px;display:block}
+.fg .v{display:flex;flex-direction:column;line-height:1.1}
+.fg b{font-size:14px;font-weight:500}
+.fg span{font-size:8.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.label{display:flex;align-items:center;gap:6px;font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
+.label em{font-style:normal;letter-spacing:.06em;text-transform:none;color:var(--faint);flex:1}
+.nudge{width:20px;height:20px;border-radius:6px;border:1px solid rgba(200,137,46,.45);color:var(--gold);display:grid;place-items:center;font-size:13px;line-height:1}
+.nudge:hover{background:rgba(200,137,46,.16)}
+.live{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--up);animation:pulse 2s ease-in-out infinite}
+.live.off{background:var(--faint);animation:none}
+@keyframes pulse{50%{opacity:.35}}
+.row{position:relative;overflow:hidden;border-top:1px solid var(--line);border-bottom:1px solid var(--line);touch-action:pan-y;cursor:grab;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 18px,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(90deg,transparent,#000 18px,#000 calc(100% - 18px),transparent)}
+.row.drag{cursor:grabbing}
+.track{display:flex;width:max-content;will-change:transform}
+.item{display:grid;grid-template-columns:auto 44px;grid-template-rows:auto auto;column-gap:8px;padding:7px 12px;border-right:1px solid var(--line);min-width:128px;transition:background .15s}
+.item:hover,.item.sel{background:rgba(200,137,46,.08)}
+.sym{font-size:11.5px;font-weight:600;letter-spacing:.04em;white-space:nowrap}
+.px{font-size:11px;font-weight:300;white-space:nowrap}
+.chg{font-size:10.5px;font-weight:500;white-space:nowrap}
+.up{color:var(--up)}.dn{color:var(--dn)}.flat{color:var(--dim)}
+.item svg{grid-row:1/3;grid-column:2;width:44px;height:26px;align-self:center}
+.detail{min-height:30px;font-size:10.5px;font-weight:300;color:var(--dim);line-height:1.45;padding:0 2px}
+.detail b{color:var(--text);font-weight:500}
+.foot{font-size:9.5px;color:var(--faint);font-weight:300;padding:0 2px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <h1>Markets</h1>
+    <a class="fg" id="fg" href="https://alternative.me/crypto/fear-and-greed-index/" target="_blank" rel="noopener" title="Crypto Fear &amp; Greed Index"></a>
+  </div>
+
+  <div class="label"><span class="live" id="cLive"></span>Crypto<em id="cNote">live</em><button class="nudge" data-row="crypto" data-d="-1">‹</button><button class="nudge" data-row="crypto" data-d="1">›</button></div>
+  <div class="row" id="crypto"><div class="track"></div></div>
+
+  <div class="label"><span class="live off" id="sLive"></span>Stocks<em id="sNote">15-min delayed</em><button class="nudge" data-row="stocks" data-d="-1">‹</button><button class="nudge" data-row="stocks" data-d="1">›</button></div>
+  <div class="row" id="stocks"><div class="track"></div></div>
+
+  <div class="detail" id="detail"></div>
+  <div class="foot" id="foot"></div>
+</div>
+
+<script>
+const TZ = "America/Los_Angeles";
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const D = {crypto: [], stocks: [], ids: [], updated: null, cryptoLive: false};
+
+// ---------- formatting ----------
+function money(p, dollar = true) {
+  if (p == null) return "–";
+  const a = Math.abs(p);
+  const s = a >= 1000 ? p.toLocaleString("en-US", {maximumFractionDigits: 0}) :
+            a >= 1 ? p.toLocaleString("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2}) :
+            a >= 0.01 ? p.toFixed(4) : p.toPrecision(3);
+  return (dollar ? "$" : "") + s;
+}
+const big = n => n == null ? "–" : n >= 1e12 ? "$" + (n / 1e12).toFixed(2) + "T" : n >= 1e9 ? "$" + (n / 1e9).toFixed(1) + "B" : "$" + (n / 1e6).toFixed(0) + "M";
+const pct = c => c == null ? `<span class="chg flat">–</span>` : `<span class="chg ${c > 0.05 ? "up" : c < -0.05 ? "dn" : "flat"}">${c > 0 ? "▲" : c < 0 ? "▼" : ""}${Math.abs(c).toFixed(2)}%</span>`;
+const isIndex = s => s.startsWith("^");
+const stockPx = it => it.s === "^TNX" ? (it.p != null ? it.p.toFixed(2) + "%" : "–") : money(it.p, !isIndex(it.s));
+const link = (kind, it) => kind === "crypto" ? `https://www.coingecko.com/en/coins/${it.id}` : `https://finance.yahoo.com/quote/${encodeURIComponent(it.s)}`;
+
+function spark(vals, up) {
+  const v = (vals || []).filter(x => x != null);
+  if (v.length < 2) return "";
+  const lo = Math.min(...v), hi = Math.max(...v), W = 44, H = 26, r = hi - lo || 1;
+  const pts = v.map((x, i) => [i * W / (v.length - 1), H - 2 - (x - lo) / r * (H - 4)]);
+  return `<svg viewBox="0 0 ${W} ${H}"><path d="${monotone(pts)}" fill="none" stroke="${up ? "var(--up)" : "var(--dn)"}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/></svg>`;
+}
+function monotone(p) {
+  const n = p.length, dx = [], m = [], t = [];
+  for (let i = 0; i < n - 1; i++) { dx[i] = p[i+1][0] - p[i][0]; m[i] = (p[i+1][1] - p[i][1]) / dx[i]; }
+  t[0] = m[0]; t[n-1] = m[n-2];
+  for (let i = 1; i < n - 1; i++) t[i] = m[i-1] * m[i] <= 0 ? 0 : (m[i-1] + m[i]) / 2;
+  for (let i = 0; i < n - 1; i++) { if (m[i] === 0) { t[i] = t[i+1] = 0; continue; }
+    const a = t[i] / m[i], b = t[i+1] / m[i], h = a * a + b * b; if (h > 9) { const k = 3 / Math.sqrt(h); t[i] = k * a * m[i]; t[i+1] = k * b * m[i]; } }
+  let d = `M${p[0][0].toFixed(1)},${p[0][1].toFixed(1)}`;
+  for (let i = 0; i < n - 1; i++) { const c = dx[i] / 3; d += `C${(p[i][0]+c).toFixed(1)},${(p[i][1]+t[i]*c).toFixed(1)} ${(p[i+1][0]-c).toFixed(1)},${(p[i+1][1]-t[i+1]*c).toFixed(1)} ${p[i+1][0].toFixed(1)},${p[i+1][1].toFixed(1)}`; }
+  return d;
+}
+
+// ---------- marquee ----------
+class Marquee {
+  constructor(el, kind) {
+    this.el = el; this.kind = kind; this.track = el.querySelector(".track");
+    this.offset = 0; this.speed = 32; this.paused = false; this.target = null; this.setW = 1; this.items = [];
+    el.addEventListener("pointerenter", () => { this.paused = true; });
+    el.addEventListener("pointerleave", () => { if (!this.drag) { this.paused = false; this.select(null); } });
+    el.addEventListener("pointerdown", e => { this.drag = {x: e.clientX, o: this.offset, moved: 0}; el.setPointerCapture(e.pointerId); el.classList.add("drag"); });
+    el.addEventListener("pointermove", e => {
+      if (this.drag) { const dx = e.clientX - this.drag.x; this.drag.moved = Math.max(this.drag.moved, Math.abs(dx)); this.offset = this.drag.o - dx; this.target = null; }
+      const it = e.target.closest(".item"); if (it && !this.drag) this.select(it);
+    });
+    el.addEventListener("pointerup", e => {
+      const d = this.drag; this.drag = null; el.classList.remove("drag");
+      if (d && d.moved < 5) { const it = e.target.closest(".item"); if (it) window.open(it.dataset.href, "_blank", "noopener"); }
+      if (e.pointerType !== "mouse") { this.paused = false; }
+    });
+    el.addEventListener("wheel", e => { e.preventDefault(); this.offset += (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY); this.target = null; }, {passive: false});
+  }
+  render(list) {
+    this.items = list;
+    if (!list.length) { this.track.innerHTML = `<div class="item"><span class="px">Loading…</span></div>`; return; }
+    const html = list.map((it, i) => {
+      const c = it.c ?? 0, px = this.kind === "crypto" ? money(it.p) : stockPx(it);
+      return `<div class="item" data-i="${i}" data-href="${link(this.kind, it)}"><span class="sym">${esc(this.kind === "crypto" ? it.s : it.n)}</span>${spark(it.spark, c >= 0)}<span class="px">${px} ${pct(it.c)}</span></div>`;
+    }).join("");
+    this.track.innerHTML = html + html + html;   // three copies so the loop never shows a gap
+    requestAnimationFrame(() => { this.setW = this.track.scrollWidth / 3 || 1; });
+  }
+  nudge(dir) { const w = (this.track.querySelector(".item") || {offsetWidth: 140}).offsetWidth; this.target = this.offset + dir * w * 2; this.paused = true; clearTimeout(this.t); this.t = setTimeout(() => { if (!this.el.matches(":hover")) this.paused = false; }, 4000); }
+  select(itEl) {
+    this.el.querySelectorAll(".item.sel").forEach(x => x.classList.remove("sel"));
+    if (!itEl) { $("detail").innerHTML = ""; return; }
+    itEl.classList.add("sel");
+    const it = this.items[+itEl.dataset.i]; if (!it) return;
+    $("detail").innerHTML = this.kind === "crypto"
+      ? `<b>${esc(it.n)}</b> ${money(it.p)} · 24h ${pct(it.c)} · 7d ${pct(it.c7)}<br>24h range ${money(it.lo)} – ${money(it.hi)} · market cap ${big(it.mc)}`
+      : `<b>${esc(it.n)}</b> ${it.s.startsWith("^") || it.s.includes("=") ? "" : esc(it.s) + " · "}${stockPx(it)} ${pct(it.c)}<br>Day ${stockPx({s: it.s, p: it.lo})} – ${stockPx({s: it.s, p: it.hi})} · 52-wk ${stockPx({s: it.s, p: it.l52})} – ${stockPx({s: it.s, p: it.h52})}`;
+  }
+  step(dt) {
+    if (this.target != null) { const d = this.target - this.offset; this.offset += d * Math.min(1, dt * 8); if (Math.abs(d) < .5) this.target = null; }
+    else if (!this.paused && !this.drag) this.offset += this.speed * dt;
+    const w = this.setW, o = ((this.offset % w) + w) % w;
+    this.track.style.transform = `translateX(${-(o + w)}px)`;
+  }
+}
+const M = {crypto: new Marquee($("crypto"), "crypto"), stocks: new Marquee($("stocks"), "stocks")};
+let last = performance.now();
+(function loop(now) { const dt = Math.min(.1, (now - last) / 1000); last = now; M.crypto.step(dt); M.stocks.step(dt); requestAnimationFrame(loop); })(last);
+document.querySelectorAll(".nudge").forEach(b => b.onclick = () => M[b.dataset.row].nudge(+b.dataset.d));
+
+// ---------- fear & greed gauge ----------
+function gauge(v, label) {
+  const cx = 29, cy = 30, r = 24, seg = ["#D94848", "#F08A4B", "#E3C25A", "#9BCB6B", "#4FAE6E"];
+  const arc = (a0, a1) => { const p = a => [cx + r * Math.cos(Math.PI * (1 - a)), cy - r * Math.sin(Math.PI * (1 - a))]; const [x0, y0] = p(a0), [x1, y1] = p(a1); return `M${x0.toFixed(1)},${y0.toFixed(1)} A${r},${r} 0 0 1 ${x1.toFixed(1)},${y1.toFixed(1)}`; };
+  const a = Math.PI * (1 - v / 100), nx = cx + (r - 6) * Math.cos(a), ny = cy - (r - 6) * Math.sin(a);
+  $("fg").innerHTML = `<svg viewBox="0 0 58 34">${seg.map((c, i) => `<path d="${arc(i / 5 + .01, (i + 1) / 5 - .01)}" stroke="${c}" stroke-width="5" fill="none" opacity=".85"/>`).join("")}
+    <line x1="${cx}" y1="${cy}" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" stroke="#EBDDDD" stroke-width="1.6" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="2.2" fill="#EBDDDD"/></svg>
+    <div class="v"><b>${v}</b><span>${esc(label)}</span></div>`;
+}
+
+// ---------- data ----------
+const store = {get(k){try{return JSON.parse(localStorage.getItem("mk_"+k))}catch(e){return null}}, set(k,v){try{localStorage.setItem("mk_"+k,JSON.stringify(v))}catch(e){}}};
+async function loadBase() {
+  const d = await (await fetch("markets.json?_=" + Date.now(), {cache: "no-store"})).json();
+  D.stocks = d.stocks || []; D.updated = d.updated;
+  if (!D.cryptoLive && d.crypto && d.crypto.length) D.crypto = d.crypto;
+  D.ids = (d.crypto || []).map(c => c.id);
+  M.stocks.render(D.stocks);
+  if (!D.cryptoLive) M.crypto.render(D.crypto);
+  status();
+}
+async function loadCrypto() {
+  if (!D.ids.length) return;
+  const cached = store.get("crypto");
+  if (cached && Date.now() - cached.t < 55000) { apply(cached.d); return; }
+  try {
+    const r = await fetch("https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=" + D.ids.join(",") + "&sparkline=true&price_change_percentage=24h,7d");
+    if (!r.ok) throw new Error(r.status);
+    const rows = await r.json();
+    const order = Object.fromEntries(D.ids.map((id, i) => [id, i]));
+    const list = rows.map(c => ({id: c.id, s: c.symbol.toUpperCase(), n: c.name, p: c.current_price, c: c.price_change_percentage_24h,
+      c7: c.price_change_percentage_7d_in_currency, hi: c.high_24h, lo: c.low_24h, mc: c.market_cap,
+      spark: ((c.sparkline_in_7d || {}).price || []).filter((_, i) => i % 6 === 0)})).sort((a, b) => order[a.id] - order[b.id]);
+    store.set("crypto", {t: Date.now(), d: list});
+    apply(list);
+  } catch (e) { D.cryptoLive = false; status(); }
+}
+function apply(list) { D.crypto = list; D.cryptoLive = true; D.cryptoAt = Date.now(); M.crypto.render(list); status(); }
+function status() {
+  $("cLive").classList.toggle("off", !D.cryptoLive);
+  $("cNote").textContent = D.cryptoLive ? "live" : "as of last update";
+  const lastTrade = Math.max(0, ...D.stocks.filter(s => !s.s.includes("=")).map(s => s.t || 0));  // futures trade overnight; judge by stocks
+  const open = lastTrade && Date.now() / 1000 - lastTrade < 30 * 60;
+  $("sLive").classList.toggle("off", !open);
+  $("sNote").textContent = open ? "15-min delayed" : lastTrade ? "market closed · last trade " + new Date(lastTrade * 1000).toLocaleString("en-US", {timeZone: TZ, weekday: "short", hour: "numeric", minute: "2-digit"}) + " PT" : "";
+  $("foot").textContent = D.updated ? "Prices from CoinGecko and Yahoo Finance · updated " + new Date((D.cryptoAt || D.updated * 1000)).toLocaleTimeString("en-US", {timeZone: TZ, hour: "numeric", minute: "2-digit"}) + " PT" : "";
+}
+async function loadFG() {
+  try { const d = (await (await fetch("https://api.alternative.me/fng/?limit=1")).json()).data[0]; gauge(+d.value, d.value_classification); } catch (e) {}
+}
+
+(async () => {
+  M.crypto.render([]); M.stocks.render([]);
+  try { await loadBase(); } catch (e) {}
+  loadCrypto(); loadFG();
+  setInterval(loadCrypto, 60000);
+  setInterval(() => loadBase().catch(() => {}), 5 * 60000);
+  setInterval(loadFG, 30 * 60000);
+})();
+</script>
+</body>
+</html>

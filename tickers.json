@@ -1,0 +1,100 @@
+{
+  "stocks": [
+    {
+      "s": "^GSPC",
+      "n": "S&P 500"
+    },
+    {
+      "s": "^DJI",
+      "n": "Dow"
+    },
+    {
+      "s": "^IXIC",
+      "n": "Nasdaq"
+    },
+    {
+      "s": "^RUT",
+      "n": "Russell 2000"
+    },
+    {
+      "s": "^VIX",
+      "n": "Volatility (VIX)"
+    },
+    {
+      "s": "^TNX",
+      "n": "10-yr Treasury"
+    },
+    {
+      "s": "GC=F",
+      "n": "Gold"
+    },
+    {
+      "s": "CL=F",
+      "n": "Crude oil"
+    },
+    {
+      "s": "ENVA",
+      "n": "Enova"
+    },
+    {
+      "s": "OPFI",
+      "n": "OppFi"
+    },
+    {
+      "s": "OMF",
+      "n": "OneMain"
+    },
+    {
+      "s": "WRLD",
+      "n": "World Acceptance"
+    },
+    {
+      "s": "UPST",
+      "n": "Upstart"
+    },
+    {
+      "s": "AFRM",
+      "n": "Affirm"
+    },
+    {
+      "s": "SOFI",
+      "n": "SoFi"
+    },
+    {
+      "s": "DAVE",
+      "n": "Dave"
+    },
+    {
+      "s": "DKNG",
+      "n": "DraftKings"
+    },
+    {
+      "s": "FLUT",
+      "n": "Flutter (FanDuel)"
+    },
+    {
+      "s": "HOOD",
+      "n": "Robinhood"
+    }
+  ],
+  "crypto": [
+    "bitcoin",
+    "ethereum",
+    "ripple",
+    "solana",
+    "binancecoin",
+    "dogecoin",
+    "cardano",
+    "tron",
+    "hyperliquid",
+    "chainlink",
+    "avalanche-2",
+    "stellar",
+    "sui",
+    "litecoin",
+    "bitcoin-cash",
+    "shiba-inu",
+    "polkadot",
+    "monero"
+  ]
+}

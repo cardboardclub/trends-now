@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>US Weather · 7-day</title>
+<link rel="stylesheet" href="vendor/leaflet.css">
+<style>
+@font-face{font-family:"Mont";src:url(data:font/woff2;base64,__FONT__) format("woff2");font-weight:100 900;font-display:block}
+:root{--text:#EBDDDD;--dim:#A39B9B;--faint:#6B6565;--gold:#C8892E;--line:rgba(255,255,255,.07)}
+*{box-sizing:border-box}
+html,body{margin:0;background:transparent;color:var(--text);font-family:"Mont",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+.wrap{height:100vh;min-height:420px;display:flex;flex-direction:column;gap:6px;padding:6px 4px 4px}
+.head{display:flex;align-items:center;gap:6px;flex:none}
+h1{margin:0;flex:1;font-weight:300;font-size:11px;letter-spacing:.18em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+h1 span{color:var(--dim)}
+.icon{height:22px;min-width:22px;padding:0 6px;border-radius:7px;border:1px solid rgba(200,137,46,.45);display:inline-flex;align-items:center;justify-content:center;gap:4px;color:var(--gold);font-size:9px;letter-spacing:.1em;text-transform:uppercase;flex:none}
+.icon.on{background:rgba(200,137,46,.16);color:var(--text)}
+#map{flex:1 1 58%;min-height:200px;border-radius:10px;overflow:hidden;background:#0d0e10;border:1px solid var(--line)}
+.leaflet-container{font-family:"Mont",system-ui,sans-serif;background:#0d0e10}
+.leaflet-control-attribution{background:rgba(10,11,14,.6)!important;color:var(--faint)!important;font-size:8px!important;padding:0 4px!important}
+.leaflet-control-attribution a{color:var(--dim)!important}
+.leaflet-control-zoom a{background:rgba(10,11,14,.8)!important;color:var(--gold)!important;border-color:rgba(200,137,46,.35)!important;width:22px!important;height:22px!important;line-height:20px!important;font-size:14px!important}
+.leaflet-tooltip.alert-tip{background:rgba(10,11,14,.94);color:var(--text);border:1px solid rgba(200,137,46,.45);border-radius:8px;font-size:10.5px;box-shadow:0 6px 16px rgba(0,0,0,.5);max-width:240px;white-space:normal}
+.leaflet-tooltip.alert-tip:before{display:none}
+.storm-pin{width:22px;height:22px;border-radius:50%;border:1.6px solid var(--gold);display:grid;place-items:center;font-size:10px;font-weight:600;color:#0A0B0D;background:rgba(244,207,107,.92);box-shadow:0 0 0 0 rgba(244,207,107,.6);animation:ping 1.6s ease-out infinite}
+.storm-pin.sel{background:#fff;border-color:#fff}
+@keyframes ping{0%{box-shadow:0 0 0 0 rgba(244,207,107,.55)}100%{box-shadow:0 0 0 14px rgba(244,207,107,0)}}
+.time{display:flex;align-items:center;gap:8px;flex:none}
+.play{width:24px;height:24px;border-radius:50%;border:1px solid rgba(200,137,46,.55);color:var(--gold);display:grid;place-items:center;flex:none}
+.play svg{width:10px;height:10px}
+.scrub{position:relative;flex:1;height:26px;cursor:pointer;touch-action:none}
+.days{position:absolute;inset:0 0 auto 0;height:14px;display:flex;border-radius:4px;overflow:hidden;background:rgba(255,255,255,.05)}
+.days div{flex:1;border-right:1px solid rgba(255,255,255,.08);font-size:8.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);display:grid;place-items:center}
+.days div:last-child{border-right:0}
+.storm-tick{position:absolute;top:0;height:14px;background:rgba(244,207,107,.22);pointer-events:none}
+.head-mark{position:absolute;top:-2px;width:2px;height:18px;background:var(--gold);border-radius:1px;box-shadow:0 0 6px rgba(200,137,46,.8);pointer-events:none}
+.now-mark{position:absolute;top:15px;width:1px;height:8px;background:var(--dim);pointer-events:none}
+.stamp{position:absolute;top:16px;font-size:9px;color:var(--text);white-space:nowrap;transform:translateX(-50%);pointer-events:none}
+.legend{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:8.5px;letter-spacing:.08em;color:var(--dim);flex:none}
+.ramp{display:inline-block;width:64px;height:6px;border-radius:3px;vertical-align:middle;margin:0 3px}
+.sw{display:inline-block;width:8px;height:8px;border-radius:2px;vertical-align:middle;margin-right:3px}
+.sect{font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim);flex:none;display:flex;gap:6px;align-items:center}
+.sect em{font-style:normal;letter-spacing:.04em;text-transform:none;color:var(--faint)}
+.list{flex:1 1 30%;min-height:60px;overflow:auto;scrollbar-width:thin}
+.st{display:grid;grid-template-columns:18px 1fr auto;gap:2px 7px;align-items:center;padding:5px 2px;border-bottom:1px solid var(--line);cursor:pointer}
+.st:hover,.st.sel{background:rgba(200,137,46,.08)}
+.st .n{grid-row:1/3;width:16px;height:16px;border-radius:50%;background:rgba(244,207,107,.9);color:#0A0B0D;font-size:9px;font-weight:600;display:grid;place-items:center}
+.st b{font-size:11.5px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st .w{font-size:10px;color:var(--dim);white-space:nowrap}
+.st .m{grid-column:2/4;font-size:10px;font-weight:300;color:var(--dim)}
+.kind{display:inline-block;padding:0 5px;border-radius:4px;font-size:8.5px;letter-spacing:.08em;text-transform:uppercase;margin-right:3px;color:#0A0B0D;font-weight:600}
+.al{display:flex;flex-wrap:wrap;gap:4px;flex:none}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:2px 7px;border-radius:999px;border:1px solid var(--line);font-size:9.5px;font-weight:300;cursor:pointer}
+.chip.on{border-color:currentColor}
+.chip i{width:8px;height:8px;border-radius:2px}
+.foot{font-size:8.5px;color:var(--faint);font-weight:300;flex:none}
+.empty{color:var(--dim);font-size:11px;padding:10px 2px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <h1>Weather <span>· US · 7-day</span></h1>
+    <button class="icon on" id="bAlerts" title="Active National Weather Service warnings">Warnings</button>
+    <button class="icon on" id="bStorms" title="Key storm highlights">Storms</button>
+  </div>
+  <div id="map"></div>
+  <div class="time">
+    <button class="play" id="play" title="Play / pause"></button>
+    <div class="scrub" id="scrub"><div class="days" id="days"></div></div>
+  </div>
+  <div class="legend">
+    <span>Rain<span class="ramp" style="background:linear-gradient(90deg,#3FB6A8,#7BD36A,#F2D45C,#F59B42,#E5484D,#C04BD8)"></span>2"+ /3h</span>
+    <span>Snow<span class="ramp" style="background:linear-gradient(90deg,#7FA8E8,#BFD4FF,#FFFFFF)"></span></span>
+    <span><span class="sw" style="background:#F4CF6B"></span>Thunder</span>
+  </div>
+  <div class="sect">Key storms<em id="sNote"></em></div>
+  <div class="list" id="storms"></div>
+  <div class="sect">Active warnings<em id="aNote"></em></div>
+  <div class="al" id="alerts"></div>
+  <div class="foot" id="foot"></div>
+</div>
+
+<script src="vendor/leaflet.js"></script>
+<script>
+const TZ = "America/Los_Angeles";
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ptime = (t, o) => new Date(t * 1000).toLocaleString("en-US", Object.assign({timeZone: TZ}, o));
+const when = t => ptime(t, {weekday: "short", hour: "numeric"});
+const S = {d: null, step: 0, playing: true, sel: null, showAlerts: true, showStorms: true, alertFilter: null};
+
+// ---------- colors ----------
+const RAIN = [[0.02, [63, 182, 168]], [0.1, [123, 211, 106]], [0.25, [242, 212, 92]], [0.5, [245, 155, 66]], [1, [229, 72, 77]], [2, [192, 75, 216]]];
+const SNOW = [[0.2, [127, 168, 232]], [1, [191, 212, 255]], [3, [255, 255, 255]]];
+function ramp(stops, v) {
+  if (v < stops[0][0]) return null;
+  for (let i = 1; i < stops.length; i++) if (v < stops[i][0]) {
+    const [a, ca] = stops[i - 1], [b, cb] = stops[i], f = (v - a) / (b - a);
+    return ca.map((c, k) => Math.round(c + (cb[k] - c) * f));
+  }
+  return stops[stops.length - 1][1];
+}
+const ALERT_COLOR = e => /Tornado/.test(e) ? "#FF4D6D" : /Thunderstorm/.test(e) ? "#F59B42" : /Hurricane|Tropical|Surge/.test(e) ? "#E85DCB"
+  : /Blizzard|Winter|Ice|Cold/.test(e) ? "#8EA8FF" : /Flood/.test(e) ? "#4FD18B" : /Wind|Dust/.test(e) ? "#D9B979" : /Heat/.test(e) ? "#FF8A6B" : /Red Flag/.test(e) ? "#FF6A3D" : "#C8C8C8";
+const KIND = {rain: "#7BD36A", snow: "#BFD4FF", wind: "#D9B979", thunder: "#F4CF6B"};
+
+// ---------- map ----------
+const map = L.map("map", {zoomControl: true, attributionControl: true, scrollWheelZoom: false, worldCopyJump: false, minZoom: 2, maxZoom: 8, zoomSnap: .25});
+map.zoomControl.setPosition("topright");
+map.fitBounds([[24.5, -125], [49.5, -66.5]]);
+const attr = 'Tiles &copy; Esri · Open-Meteo · NWS';
+L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}", {attribution: attr, maxNativeZoom: 16}).addTo(map);
+map.createPane("labels"); map.getPane("labels").style.zIndex = 650; map.getPane("labels").style.pointerEvents = "none";
+L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}", {pane: "labels", opacity: .75, maxNativeZoom: 16}).addTo(map);
+
+// forecast field: soft radial blobs per grid cell, projected so it lines up at any zoom
+const Field = L.Layer.extend({
+  onAdd(m) { this.c = L.DomUtil.create("canvas", "leaflet-zoom-hide"); this.c.style.pointerEvents = "none"; m.getPanes().overlayPane.appendChild(this.c); m.on("moveend zoomend resize", this.redraw, this); this.redraw(); },
+  onRemove(m) { this.c.remove(); m.off("moveend zoomend resize", this.redraw, this); },
+  redraw() {
+    const m = this._map, size = m.getSize(), tl = m.containerPointToLayerPoint([0, 0]);
+    L.DomUtil.setPosition(this.c, tl); this.c.width = size.x; this.c.height = size.y;
+    const f = S.d && S.d.forecast; if (!f) return;
+    const g = this.c.getContext("2d"), s = S.step, nc = f.lons.length;
+    const px = (lat, lon) => m.latLngToContainerPoint([lat, lon]);
+    const cell = Math.abs(px(37, -100).x - px(37, -98).x);
+    g.globalCompositeOperation = "source-over";
+    f.lats.forEach((lat, i) => f.lons.forEach((lon, j) => {
+      const k = i * nc + j, sn = f.snow[s][k], rn = f.rain[s][k];
+      const col = sn >= 0.2 ? ramp(SNOW, sn) : ramp(RAIN, rn);
+      if (!col) return;
+      const p = px(lat, lon), r = cell * 1.2, a = Math.min(.8, .4 + (sn >= 0.2 ? sn / 5 : rn));
+      const gr = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
+      gr.addColorStop(0, `rgba(${col},${a})`); gr.addColorStop(1, `rgba(${col},0)`);
+      g.fillStyle = gr; g.fillRect(p.x - r, p.y - r, r * 2, r * 2);
+    }));
+    g.globalCompositeOperation = "source-over";
+    f.lats.forEach((lat, i) => f.lons.forEach((lon, j) => {
+      const k = i * nc + j; if (!f.thunder[s][k]) return;
+      const p = px(lat, lon); g.fillStyle = "rgba(244,207,107,.95)"; g.beginPath(); g.arc(p.x, p.y, 2.4, 0, 7); g.fill();
+    }));
+  }
+});
+const field = new Field().addTo(map);
+const alertLayer = L.layerGroup().addTo(map), stormLayer = L.layerGroup().addTo(map);
+
+function drawAlerts() {
+  alertLayer.clearLayers();
+  if (!S.showAlerts || !S.d) return;
+  (S.d.alerts || []).filter(a => !S.alertFilter || a.event === S.alertFilter).forEach(a => {
+    const c = ALERT_COLOR(a.event);
+    a.geo.forEach(ring => {
+      L.polygon(ring.map(([lon, lat]) => [lat, lon]), {color: c, weight: 1.2, opacity: .85, fillColor: c, fillOpacity: .08})
+        .bindTooltip(`<b>${esc(a.event)}</b><br>${esc(a.area)}${a.ends ? `<br>Until ${esc(ptime(Date.parse(a.ends) / 1000, {weekday: "short", hour: "numeric", minute: "2-digit"}))} PT` : ""}`, {className: "alert-tip", sticky: true})
+        .addTo(alertLayer);
+    });
+  });
+}
+function drawStorms() {
+  stormLayer.clearLayers();
+  if (!S.showStorms || !S.d) return;
+  const t = S.d.forecast.times[S.step];
+  (S.d.storms || []).forEach((st, i) => {
+    const active = t >= st.start && t < st.end;
+    if (!active && S.sel !== i) return;
+    L.marker([st.plat, st.plon], {icon: L.divIcon({className: "", html: `<div class="storm-pin${S.sel === i ? " sel" : ""}">${i + 1}</div>`, iconSize: [22, 22], iconAnchor: [11, 11]}), keyboard: false})
+      .on("click", () => select(i)).addTo(stormLayer);
+  });
+}
+
+// ---------- timeline ----------
+function buildTimeline() {
+  const f = S.d.forecast, t0 = f.times[0], t1 = f.times[f.times.length - 1] + f.step_h * 3600, span = t1 - t0;
+  const days = []; let cur = null;
+  f.times.forEach(t => { const d = ptime(t, {weekday: "short"}); if (d !== cur) { days.push({d, n: 0}); cur = d; } days[days.length - 1].n++; });
+  $("days").innerHTML = days.map(x => `<div style="flex:${x.n}">${x.n > 3 ? x.d : ""}</div>`).join("");
+  const scrub = $("scrub");
+  scrub.querySelectorAll(".storm-tick,.head-mark,.now-mark,.stamp").forEach(e => e.remove());
+  (S.d.storms || []).slice(0, 6).forEach(st => {
+    const el = document.createElement("div"); el.className = "storm-tick";
+    el.style.left = (st.start - t0) / span * 100 + "%"; el.style.width = Math.max(.6, (st.end - st.start) / span * 100) + "%"; scrub.appendChild(el);
+  });
+  const now = document.createElement("div"); now.className = "now-mark"; now.style.left = Math.max(0, Math.min(100, (Date.now() / 1000 - t0) / span * 100)) + "%"; scrub.appendChild(now);
+  scrub.insertAdjacentHTML("beforeend", `<div class="head-mark" id="headMark"></div><div class="stamp" id="stampT"></div>`);
+  const seek = e => { const b = scrub.getBoundingClientRect(); const x = Math.max(0, Math.min(1, (e.clientX - b.left) / b.width)); setStep(Math.min(f.times.length - 1, Math.floor(x * f.times.length)), true); };
+  scrub.onpointerdown = e => { scrub.setPointerCapture(e.pointerId); S.playing = false; playIcon(); seek(e); scrub.onpointermove = seek; };
+  scrub.onpointerup = () => { scrub.onpointermove = null; };
+}
+function setStep(s, user) {
+  const f = S.d.forecast; S.step = s;
+  const pctX = (s + .5) / f.times.length * 100;
+  $("headMark").style.left = pctX + "%";
+  $("stampT").style.left = Math.max(8, Math.min(92, pctX)) + "%";
+  $("stampT").textContent = when(f.times[s]) + " PT";
+  field.redraw(); drawStorms();
+  document.querySelectorAll(".st").forEach(el => { const st = S.d.storms[+el.dataset.i]; el.style.opacity = f.times[s] >= st.start && f.times[s] < st.end ? 1 : .55; });
+}
+function playIcon() { $("play").innerHTML = S.playing ? `<svg viewBox="0 0 10 10"><rect x="1.5" y="1" width="2.4" height="8" fill="currentColor"/><rect x="6" y="1" width="2.4" height="8" fill="currentColor"/></svg>` : `<svg viewBox="0 0 10 10"><path d="M2 1l7 4-7 4z" fill="currentColor"/></svg>`; }
+$("play").onclick = () => { S.playing = !S.playing; playIcon(); };
+let hold = 0;
+setInterval(() => {
+  if (!S.playing || !S.d || !S.d.forecast) return;
+  const n = S.d.forecast.times.length;
+  if (S.step === n - 1 && hold++ < 4) return;
+  hold = 0; setStep((S.step + 1) % n);
+}, 420);
+
+// ---------- lists ----------
+function lists() {
+  const sts = S.d.storms || [];
+  $("sNote").textContent = sts.length ? "tap to jump to the peak" : "";
+  $("storms").innerHTML = sts.length ? sts.slice(0, 8).map((st, i) => {
+    const bits = [st.rain >= 0.5 ? `rain ${st.rain.toFixed(1)}"` : "", st.snow >= 2 ? `snow ${st.snow.toFixed(0)}"` : "", st.gust >= 45 ? `gusts ${st.gust} mph` : "", st.thunder ? "thunder" : ""].filter(Boolean).join(" · ");
+    return `<div class="st${S.sel === i ? " sel" : ""}" data-i="${i}"><span class="n">${i + 1}</span><b>${esc(st.where)}</b><span class="w">${when(st.start)} – ${when(st.end)}</span>
+      <span class="m">${st.kinds.map(k => `<span class="kind" style="background:${KIND[k]}">${k}</span>`).join("")}${bits}</span></div>`;
+  }).join("") : `<div class="empty">No major storms in the next 7 days</div>`;
+  $("storms").onclick = e => { const el = e.target.closest(".st"); if (el) select(+el.dataset.i); };
+  const counts = {}; (S.d.alerts || []).forEach(a => counts[a.event] = (counts[a.event] || 0) + 1);
+  $("aNote").textContent = (S.d.alerts || []).length ? "tap to show one type" : "none of the key types right now";
+  $("alerts").innerHTML = Object.entries(counts).map(([e, n]) => `<span class="chip${S.alertFilter === e ? " on" : ""}" data-e="${esc(e)}" style="${S.alertFilter === e ? "color:" + ALERT_COLOR(e) : ""}"><i style="background:${ALERT_COLOR(e)}"></i>${esc(e.replace(/ Warning$/, "").replace(/ Watch$/, " watch"))} ${n}</span>`).join("");
+  $("alerts").onclick = e => { const c = e.target.closest(".chip"); if (!c) return; S.alertFilter = S.alertFilter === c.dataset.e ? null : c.dataset.e; S.showAlerts = true; $("bAlerts").classList.add("on"); drawAlerts(); lists();
+    if (S.alertFilter) { const b = L.latLngBounds([]); S.d.alerts.filter(a => a.event === S.alertFilter).forEach(a => a.geo.forEach(r => r.forEach(([lon, lat]) => b.extend([lat, lon])))); if (b.isValid()) map.fitBounds(b, {padding: [20, 20], maxZoom: 6}); }
+    else map.fitBounds([[24.5, -125], [49.5, -66.5]]); };
+}
+function select(i) {
+  if (S.sel === i) { S.sel = null; map.fitBounds([[24.5, -125], [49.5, -66.5]]); lists(); drawStorms(); return; }
+  S.sel = i; const st = S.d.storms[i], f = S.d.forecast, nc = f.lons.length;
+  S.playing = false; playIcon();
+  setStep(Math.max(0, f.times.indexOf(st.peak)));
+  const b = L.latLngBounds(st.cells.map(k => [f.lats[Math.floor(k / nc)], f.lons[k % nc]])).pad(.6);
+  map.fitBounds(b, {maxZoom: 6}); lists(); drawStorms();
+}
+$("bAlerts").onclick = () => { S.showAlerts = !S.showAlerts; $("bAlerts").classList.toggle("on", S.showAlerts); drawAlerts(); };
+$("bStorms").onclick = () => { S.showStorms = !S.showStorms; $("bStorms").classList.toggle("on", S.showStorms); drawStorms(); };
+
+// ---------- data ----------
+async function load() {
+  const d = await (await fetch("weather.json?_=" + Date.now(), {cache: "no-store"})).json();
+  const first = !S.d; S.d = d;
+  if (!d.forecast) { $("storms").innerHTML = `<div class="empty">Forecast unavailable right now</div>`; return; }
+  buildTimeline(); lists(); drawAlerts();
+  if (first) { const now = Date.now() / 1000; let s = d.forecast.times.findIndex(t => t > now) - 1; setStep(Math.max(0, s)); }
+  else setStep(Math.min(S.step, d.forecast.times.length - 1));
+  $("foot").textContent = `Forecast ${ptime(d.forecast.fetched, {hour: "numeric", minute: "2-digit"})} PT · warnings ${ptime(d.updated, {hour: "numeric", minute: "2-digit"})} PT`;
+}
+playIcon();
+load().catch(() => { $("storms").innerHTML = `<div class="empty">Weather data isn't available yet</div>`; });
+setInterval(() => load().catch(() => {}), 15 * 60000);
+new ResizeObserver(() => map.invalidateSize()).observe($("map"));
+</script>
+</body>
+</html>
