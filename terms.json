@@ -13,5 +13,28 @@
     "title loans",
     "paycheck advance"
   ],
-  "related_for": ["cash advance", "payday loans", "personal loans", "installment loans"]
+  "related_for": [
+    "cash advance",
+    "payday loans",
+    "personal loans",
+    "installment loans"
+  ],
+  "groups": {
+    "Cash advance": [
+      "cash advance",
+      "cash advance app",
+      "paycheck advance"
+    ],
+    "Short-term loans": [
+      "payday loans",
+      "title loans",
+      "tribal loans"
+    ],
+    "Installment & personal": [
+      "personal loans",
+      "installment loans",
+      "loans for bad credit",
+      "emergency loan"
+    ]
+  }
 }

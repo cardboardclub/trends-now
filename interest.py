@@ -46,7 +46,7 @@ def widget_data(kind, widget):
 def timeline(terms, geo, timeframe):
     widgets = explore(terms, geo, timeframe)
     ts = next(w for w in widgets if w["id"] == "TIMESERIES")
-    rows = widget_data("multiline", ts)["timelineData"]
+    rows = [r for r in widget_data("multiline", ts)["timelineData"] if not r.get("isPartial")]
     dates = [int(r["time"]) for r in rows]
     series = {t: [r["value"][i] for r in rows] for i, t in enumerate(terms)}
     return dates, series, widgets
@@ -102,6 +102,7 @@ def main(out_path):
         prev = {}
     http("https://trends.google.com/trends/explore?geo=US")  # session cookie
     data = {"geo": cfg["geo"], "anchor": cfg["anchor"], "terms": cfg["terms"],
+            "groups": cfg.get("groups", {}),
             "updated": int(time.time()), "ranges": {}, "related": {}}
     for key, tf in RANGES.items():
         try:
