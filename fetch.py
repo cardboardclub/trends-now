@@ -98,7 +98,7 @@ XSRF = BUILD = None
 def fetch_live():
     errors = []
     # Pick up Google's session cookies the way a browser visiting the page would.
-    page = http("https://trends.google.com/trending?geo=" + GEO + "&hl=en-US")
+    page = http(f"https://trends.google.com/trending?geo={GEO}&hl=en-US&hours={HOURS}")
     print("cookies:", sorted(c.name for c in JAR), "page bytes:", len(page))
     global XSRF, BUILD
     m = re.search(r'"SNlM0e":"([^"]+)"', page)
@@ -108,6 +108,15 @@ def fetch_live():
     print("xsrf:", bool(XSRF), "build:", BUILD)
     keys = re.findall(r"AF_initDataCallback\(\{key: '([^']+)'", page)
     print("init blocks:", keys, "| 'seahawks' in page:", "seahawks" in page.lower())
+    for m in re.finditer(r"AF_initDataCallback\(\{key: '([^']+)'.*?data:(.*?), sideChannel:", page, re.S):
+        raw = m.group(2)
+        try:
+            d = json.loads(raw)
+            shape = [type(x).__name__ + (f"[{len(x)}]" if isinstance(x, list) else "") for x in d] if isinstance(d, list) else type(d).__name__
+        except ValueError as exc:
+            shape = f"unparsed ({exc})"
+        print("BLOCK", m.group(1), "chars", len(raw), "shape", shape)
+        print("BLOCK-HEAD", m.group(1), raw[:2500])
     for lang, news in (("en-US", 0), ("en", 0), ("en-US", NUM_NEWS), ("en", NUM_NEWS)):
         try:
             trends = fetch_live_once(lang, news)
