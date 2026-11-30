@@ -125,7 +125,7 @@ function card(a, i) {
   </div>`;
 }
 function render() {
-  const more = S.items.length < S.total;
+  const more = S.items.length > 0 && S.items.length < S.total;
   $("list").innerHTML = S.items.length ? S.items.map(card).join("") + (more ? `<button class="more" id="more">Load more</button>` : "")
     : `<div class="msg">${S.loading ? "Loading…" : "No items match these filters."}</div>`;
   if (more) $("more").onclick = () => load(false);
