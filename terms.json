@@ -1,40 +1,117 @@
 {
   "geo": "US",
-  "anchor": "cash advance",
-  "terms": [
-    "cash advance",
-    "payday loans",
-    "personal loans",
-    "installment loans",
-    "loans for bad credit",
-    "emergency loan",
-    "cash advance app",
-    "tribal loans",
-    "title loans",
-    "paycheck advance"
-  ],
-  "related_for": [
-    "cash advance",
-    "payday loans",
-    "personal loans",
-    "installment loans"
-  ],
-  "groups": {
-    "Cash advance": [
-      "cash advance",
-      "cash advance app",
-      "paycheck advance"
-    ],
-    "Short-term loans": [
-      "payday loans",
-      "title loans",
-      "tribal loans"
-    ],
-    "Installment & personal": [
-      "personal loans",
-      "installment loans",
-      "loans for bad credit",
-      "emergency loan"
-    ]
-  }
+  "categories": [
+    {
+      "key": "borrowing",
+      "label": "Borrowing",
+      "groups": {
+        "Cash advance": [
+          "cash advance",
+          "cash advance app",
+          "paycheck advance"
+        ],
+        "Loans": [
+          "personal loans",
+          "loans for bad credit",
+          "payday loans",
+          "installment loans",
+          "emergency loan",
+          "title loans"
+        ],
+        "Speed & approval": [
+          "no credit check loans",
+          "same day loans",
+          "instant loan",
+          "guaranteed approval loans",
+          "instant approval",
+          "need money now",
+          "get money now",
+          "instant funding",
+          "same day funding"
+        ]
+      },
+      "related_for": [
+        "cash advance",
+        "payday loans",
+        "personal loans",
+        "installment loans",
+        "same day loans"
+      ],
+      "order": [
+        "cash advance",
+        "personal loans",
+        "loans for bad credit",
+        "payday loans",
+        "title loans",
+        "no credit check loans",
+        "emergency loan",
+        "installment loans",
+        "same day loans",
+        "instant loan",
+        "cash advance app",
+        "guaranteed approval loans",
+        "instant approval",
+        "need money now",
+        "paycheck advance",
+        "get money now",
+        "instant funding",
+        "same day funding"
+      ]
+    },
+    {
+      "key": "betting",
+      "label": "Betting",
+      "groups": {
+        "Sportsbooks": [
+          "DraftKings",
+          "FanDuel",
+          "sports betting",
+          "bet365",
+          "Fanatics Sportsbook"
+        ],
+        "Prediction markets": [
+          "Kalshi",
+          "Polymarket",
+          "prediction market"
+        ],
+        "Sweepstakes casinos": [
+          "Chumba Casino",
+          "Stake.us",
+          "McLuck",
+          "Crown Coins Casino",
+          "WOW Vegas",
+          "online casino"
+        ],
+        "Pick'em": [
+          "PrizePicks",
+          "Underdog Fantasy"
+        ]
+      },
+      "related_for": [
+        "Kalshi",
+        "Polymarket",
+        "sports betting",
+        "Chumba Casino",
+        "PrizePicks"
+      ],
+      "order": [
+        "DraftKings",
+        "FanDuel",
+        "Kalshi",
+        "Polymarket",
+        "sports betting",
+        "PrizePicks",
+        "Chumba Casino",
+        "Stake.us",
+        "bet365",
+        "online casino",
+        "McLuck",
+        "Underdog Fantasy",
+        "Fanatics Sportsbook",
+        "prediction market",
+        "Crown Coins Casino",
+        "WOW Vegas"
+      ]
+    }
+  ]
 }

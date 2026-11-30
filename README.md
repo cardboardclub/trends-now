@@ -12,6 +12,6 @@ Add an **Embed** widget and paste the page URL (with any preset parameters).
 
 ## Search interest widget
 - Page: https://cardboardclub.github.io/trends-now/interest.html
-- Terms and color groups live in `terms.json`; data refreshes daily (`interest.py` → `site/interest.json`).
+- Categories (Borrowing, Betting), their terms and color groups live in `terms.json`; data refreshes daily (`interest.py` → `site/interest.json`).
 - Edit the page in `interest.src.html`, then run `python3 build.py` to embed the font into `site/interest.html`.
-- Link options: `?range=3m|12m|5y`, `?view=rising`
+- Link options: `?cat=borrowing|betting`, `?range=3m|12m|5y`, `?view=rising`

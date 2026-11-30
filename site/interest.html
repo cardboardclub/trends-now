@@ -76,6 +76,7 @@ td i{display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:8
   <div class="head">
     <h1>US Search Interest <span id="vname">· Over Time</span></h1>
     <div class="grow"></div>
+    <div class="seg" id="cats"></div>
     <div class="seg" id="ranges">
       <button data-r="3m">3M</button><button data-r="12m">12M</button><button data-r="5y">5Y</button>
     </div>
@@ -91,15 +92,14 @@ td i{display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:8
 
 <script>
 const TZ = "America/Los_Angeles";
-const PALETTE = {  // shades within a family share a hue
-  0: ["#F4CF6B", "#E3A64A", "#C98A3A", "#F7E2A6"],
-  1: ["#FF6B5E", "#D94848", "#FF9E80", "#B83A3A"],
-  2: ["#37D6C2", "#5FB8E8", "#2FA59A", "#9FD8F2", "#7DE3B8"],
-  3: ["#B9A7F2", "#8E79D9", "#D2C6F8"],
-  4: ["#C8C8C8", "#9A9A9A"]
+const HUES = [42, 8, 172, 265, 205];  // one hue per group; terms in a group are shades of it
+const shade = (gi, k, n) => {
+  const h = HUES[gi % HUES.length] + (k % 2 ? 7 : -7) * (k % 3 ? 1 : 0);
+  const l = n > 1 ? 74 - (k / (n - 1)) * 26 : 64;
+  return `hsl(${h} 72% ${l}%)`;
 };
 const WINDOW = {"3m": [14, "Last 14 days vs prior 14"], "12m": [4, "Last 4 wks vs prior 4"], "5y": [13, "Last 13 wks vs prior 13"]};
-const S = {data: null, range: "12m", view: 0, iso: null, group: null, flipped: false, rterm: null, rmode: "rising"};
+const S = {data: null, cat: null, range: "12m", view: 0, iso: null, group: null, flipped: false, rterm: null, rmode: "rising"};
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const explore = (q, tf) => `https://trends.google.com/trends/explore?q=${encodeURIComponent(q)}&geo=US&date=${encodeURIComponent(tf || "today 12-m")}`;
@@ -109,16 +109,20 @@ const store = {get(k){try{return localStorage.getItem("si_"+k)}catch(e){return n
 
 // ---------- data prep ----------
 let META = {};  // term -> {color, group, gi}
+const C = () => S.data.categories.find(c => c.key === S.cat) || S.data.categories[0];
 function prepMeta() {
-  const groups = S.data.groups && Object.keys(S.data.groups).length ? S.data.groups : {"Terms": S.data.terms};
+  const c = C(), groups = c.groups && Object.keys(c.groups).length ? c.groups : {"Terms": c.terms};
   META = {};
   Object.entries(groups).forEach(([g, terms], gi) => {
-    terms.forEach((t, k) => { META[t] = {group: g, gi, color: PALETTE[gi % 5][k % PALETTE[gi % 5].length]}; });
+    terms.forEach((t, k) => { META[t] = {group: g, gi, color: shade(gi, k, terms.length)}; });
   });
-  S.data.terms.forEach((t, k) => { if (!META[t]) META[t] = {group: "Other", gi: 4, color: PALETTE[4][k % 2]}; });
+  c.terms.forEach((t, k) => { if (!META[t]) META[t] = {group: "Other", gi: 4, color: shade(4, k, c.terms.length)}; });
 }
-const R = () => S.data.ranges[S.range];
-const terms = () => S.data.terms.filter(t => R() && R().series[t]);
+const R = () => C().ranges[S.range];
+const groupOrder = () => Object.keys(C().groups || {});
+// legend order: by group, then by size within the group
+const terms = () => C().terms.filter(t => R() && R().series[t]).sort((a, b) =>
+  (META[a].gi - META[b].gi) || (avg(R().series[b]) - avg(R().series[a])));
 const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
 function change(vals) {
   const w = WINDOW[S.range][0];
@@ -161,7 +165,7 @@ function viewChart() {
   $("face").innerHTML = `
     <div class="plot" id="plot"><svg id="svg"></svg><div class="tip" id="tip"></div></div>
     ${groups.length > 1 ? `<div class="groups" id="groups">${groups.map(g => {
-      const n = ts.filter(t => META[t].group === g).length, c = PALETTE[META[ts.find(t => META[t].group === g)].gi % 5][0];
+      const n = ts.filter(t => META[t].group === g).length, c = shade(META[ts.find(t => META[t].group === g)].gi, 0, 3);
       return `<button data-g="${esc(g)}" style="flex:${n};background:${c}" title="${esc(g)}">${esc(g)}</button>`;
     }).join("")}</div>` : ""}
     <div class="legend" id="legend">${ts.map(t => `<button class="pill" data-t="${esc(t)}" title="${esc(t)} · ${WINDOW[S.range][1]}"><i style="background:${META[t].color}"></i>${esc(t)} ${chgHTML(change(R().series[t]))}</button>`).join("")}</div>`;
@@ -256,7 +260,7 @@ function hover(e) {
 
 // ---------- view 1: rising searches ----------
 function viewRising() {
-  const rel = S.data.related || {}, keys = Object.keys(rel);
+  const rel = C().related || {}, keys = Object.keys(rel);
   if (!keys.length) { $("face").innerHTML = `<div class="empty">No related searches yet</div>`; return; }
   if (!keys.includes(S.rterm)) S.rterm = keys[0];
   const list = (rel[S.rterm] || {})[S.rmode] || [];
@@ -293,7 +297,12 @@ function viewTable() {
 // ---------- shell ----------
 function render() {
   if (!S.data) return;
-  document.querySelectorAll("#ranges button").forEach(b => { b.classList.toggle("on", b.dataset.r === S.range); b.disabled = !S.data.ranges[b.dataset.r]; b.style.opacity = S.data.ranges[b.dataset.r] ? "" : .35; });
+  if (!C().ranges[S.range]) S.range = Object.keys(C().ranges)[0];
+  prepMeta();
+  $("cats").innerHTML = S.data.categories.map(c => `<button data-c="${esc(c.key)}" class="${c.key === C().key ? "on" : ""}">${esc(c.label.toUpperCase())}</button>`).join("");
+  $("cats").style.display = S.data.categories.length > 1 ? "" : "none";
+  $("stamp").textContent = "Updated " + new Date(C().updated * 1000).toLocaleString("en-US", {timeZone: TZ, month: "numeric", day: "numeric", year: "2-digit", hour: "numeric", minute: "2-digit"}) + " PT · Google Trends, US";
+  document.querySelectorAll("#ranges button").forEach(b => { b.classList.toggle("on", b.dataset.r === S.range); b.disabled = !C().ranges[b.dataset.r]; b.style.opacity = C().ranges[b.dataset.r] ? "" : .35; });
   $("ranges").style.visibility = S.view === 1 && !S.flipped ? "hidden" : "";
   $("vname").textContent = S.flipped ? "· Table" : S.view === 0 ? "· Over Time" : "· Related Searches (90 days)";
   $("unit").textContent = S.view === 1 && !S.flipped ? (S.rmode === "rising" ? "Rising: growth vs prior period · Breakout = over 5,000%" : "Top: relative to the most searched related term (100)") : "100 = highest point of any term in the range";
@@ -304,9 +313,7 @@ async function load() {
   try {
     const r = await fetch("interest.json?_=" + Date.now(), {cache: "no-store"});
     S.data = await r.json();
-    if (!S.data.ranges[S.range]) S.range = Object.keys(S.data.ranges)[0];
-    prepMeta();
-    $("stamp").textContent = "Updated " + new Date(S.data.updated * 1000).toLocaleString("en-US", {timeZone: TZ, month: "numeric", day: "numeric", year: "2-digit", hour: "numeric", minute: "2-digit"}) + " PT · Google Trends, US";
+    if (!S.data.categories) S.data = {categories: [Object.assign({key: "borrowing", label: "Borrowing"}, S.data)]};
     render();
   } catch (e) { $("face").innerHTML = `<div class="empty">Search interest data isn't available yet</div>`; }
 }
@@ -314,6 +321,8 @@ async function load() {
 const q = new URLSearchParams(location.search);
 S.range = q.get("range") || store.get("range") || "12m";
 S.view = q.get("view") === "rising" ? 1 : 0;
+S.cat = q.get("cat") || store.get("cat");
+$("cats").onclick = e => { const b = e.target.closest("button"); if (b && b.dataset.c !== C().key) { S.cat = b.dataset.c; store.set("cat", S.cat); S.iso = S.group = null; S.rterm = null; render(); } };
 $("ranges").onclick = e => { const b = e.target.closest("button"); if (b && !b.disabled) { S.range = b.dataset.r; store.set("range", S.range); render(); } };
 $("flip").onclick = () => { S.flipped = !S.flipped; render(); };
 $("prev").onclick = $("next").onclick = () => { S.view = 1 - S.view; S.flipped = false; render(); };
