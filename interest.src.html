@@ -3,146 +3,154 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>US Search Interest · Alternative Finance</title>
+<title>US Search Interest</title>
 <style>
 @font-face{font-family:"Mont";src:url(data:font/woff2;base64,__FONT__) format("woff2");font-weight:100 900;font-display:block}
-:root{--ground:#0A0B0D;--text:#EBDDDD;--dim:#9C9494;--faint:#5E5A5A;--gold:#C8892E;--line:rgba(255,255,255,.06)}
+:root{--text:#EBDDDD;--dim:#A39B9B;--faint:#6B6565;--gold:#C8892E;--line:rgba(255,255,255,.07);--panel:rgba(10,11,14,.92)}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;background:var(--ground);color:var(--text);font-family:"Mont",system-ui,sans-serif;font-variant-numeric:tabular-nums}
-body{background:radial-gradient(ellipse 70% 40% at 50% 0%,rgba(200,137,46,.07),transparent 70%),var(--ground)}
-button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
-.wrap{max-width:1200px;margin:0 auto;padding:10px;min-height:100vh;display:flex;flex-direction:column}
-.card{position:relative;flex:1;display:flex;flex-direction:column;min-height:0;border-radius:14px;border:1px solid rgba(255,255,255,.07);background:linear-gradient(168deg,#16171C,#0A0B0F);box-shadow:0 14px 34px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.06);padding:12px 34px 10px}
-.head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding-bottom:8px;border-bottom:1px solid rgba(200,137,46,.35)}
-h1{margin:0;font-weight:300;font-size:14px;letter-spacing:.18em;text-transform:uppercase;white-space:nowrap}
+html,body{margin:0;background:transparent;color:var(--text);font-family:"Mont",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+button,input{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer;padding:0}
+.wrap{height:100vh;min-height:360px;display:flex;flex-direction:column;padding:6px 4px 4px;gap:6px}
+.head{display:flex;align-items:center;gap:6px;flex:none}
+h1{margin:0;flex:1;font-weight:300;font-size:11px;letter-spacing:.18em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 h1 span{color:var(--dim)}
-.grow{flex:1}
-.seg{display:inline-flex;border:1px solid rgba(200,137,46,.55);border-radius:8px;overflow:hidden}
-.seg button{padding:4px 10px;font-size:11px;font-weight:400;letter-spacing:.12em;color:var(--dim)}
+.icon{width:24px;height:24px;border-radius:7px;border:1px solid rgba(200,137,46,.45);display:grid;place-items:center;color:var(--gold);flex:none}
+.icon:hover,.icon.on{background:rgba(200,137,46,.16)}
+.icon svg{width:13px;height:13px}
+.ctrls{display:flex;flex-wrap:wrap;gap:6px;flex:none}
+.seg{display:inline-flex;border:1px solid rgba(200,137,46,.45);border-radius:7px;overflow:hidden}
+.seg button{padding:3px 8px;font-size:9.5px;letter-spacing:.12em;color:var(--dim);text-transform:uppercase}
 .seg button.on{background:rgba(200,137,46,.18);color:var(--text)}
-.icon{width:28px;height:28px;border-radius:8px;border:1px solid rgba(200,137,46,.55);display:grid;place-items:center;color:var(--gold)}
-.icon:hover{background:rgba(200,137,46,.12)}
-.nav{position:absolute;top:50%;transform:translateY(-50%);width:24px;height:44px;display:grid;place-items:center;color:var(--gold);font-size:22px;opacity:.75}
-.nav:hover{opacity:1}
-.nav.l{left:5px}.nav.r{right:5px}
-.face{flex:1;min-height:0;display:flex;flex-direction:column}
-.plot{position:relative;flex:1 1 auto;min-height:190px}
-.groups,.legend,.rterms,.head,.foot{flex:none}
-svg{display:block;width:100%;height:100%;overflow:visible}
+.face{flex:1;min-height:0;display:flex;flex-direction:column;gap:6px}
+.readout{flex:none;display:flex;align-items:baseline;gap:8px;font-size:11px;font-weight:300;min-height:15px;color:var(--dim);white-space:nowrap;overflow:hidden}
+.readout b{font-weight:500;color:var(--text)}
+.readout i{display:inline-block;width:10px;height:3px;border-radius:2px;align-self:center}
+.plot{position:relative;flex:1;min-height:180px}
+svg.chart{display:block;width:100%;height:100%;overflow:visible}
 .data{fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;opacity:.82;transition:opacity .2s}
-.data.fade{opacity:.12}
+.data.fade{opacity:.1}
 .data.hot{opacity:1;stroke-dasharray:11 7;animation:march 1s linear infinite}
 @keyframes march{to{stroke-dashoffset:-18}}
-.tick{fill:var(--text);font-size:12px;font-weight:300}
-.atitle{fill:var(--text);font-size:13px;font-weight:600}
-.tip{position:absolute;pointer-events:none;background:rgba(12,13,16,.96);border:1px solid rgba(200,137,46,.45);border-radius:10px;padding:8px 10px;font-size:12px;min-width:170px;box-shadow:0 8px 20px rgba(0,0,0,.5);display:none;z-index:3}
-.tip b{display:block;font-weight:500;letter-spacing:.06em;margin-bottom:4px}
-.tip .r{display:flex;align-items:center;gap:6px;line-height:1.55}
-.tip .r i{width:9px;height:3px;border-radius:2px;flex:0 0 9px}
-.tip .r span{flex:1}
-.groups{display:flex;height:22px;margin:8px 0 6px;border-radius:7px;overflow:hidden;border:1px solid rgba(255,255,255,.08)}
-.groups button{font-size:10px;letter-spacing:.14em;text-transform:uppercase;font-weight:400;color:#0A0B0D;transition:opacity .2s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 6px}
+.tick{fill:var(--text);font-size:10px;font-weight:300}
+.atitle{fill:var(--text);font-size:11px;font-weight:600}
+.tip{position:absolute;pointer-events:none;background:var(--panel);border:1px solid rgba(200,137,46,.45);border-radius:9px;padding:6px 8px;font-size:11px;min-width:150px;max-width:220px;box-shadow:0 8px 20px rgba(0,0,0,.5);display:none;z-index:3}
+.tip b{display:block;font-weight:500;letter-spacing:.05em;margin-bottom:3px}
+.tip .r{display:flex;align-items:center;gap:6px;line-height:1.5}
+.tip .r i{width:8px;height:3px;border-radius:2px;flex:0 0 8px}
+.tip .r span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.groups{flex:none;display:flex;height:16px;border-radius:5px;overflow:hidden}
+.groups button{font-size:8.5px;letter-spacing:.1em;text-transform:uppercase;color:#0A0B0D;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px;transition:opacity .2s;min-width:0}
 .groups button.fade{opacity:.25}
-.legend{display:flex;flex-wrap:wrap;gap:6px}
-.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:999px;border:1px solid rgba(255,255,255,.1);font-size:12px;font-weight:300;transition:opacity .2s,border-color .2s}
-.pill i{width:12px;height:3px;border-radius:2px}
-.pill.fade{opacity:.35}
-.pill.hot{border-color:currentColor}
-.chg{font-size:11px;font-weight:500}
+.foot{flex:none;display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 8px;font-size:9.5px;color:var(--dim);font-weight:300}
+.dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#74C69D;margin-right:4px;vertical-align:middle}
+.dot.busy{background:var(--gold);animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.3}}
 .up{color:#74C69D}.dn{color:#FF8A6B}.flat{color:var(--dim)}
-.foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;font-size:11px;color:var(--dim);padding-top:8px;font-weight:300}
-/* rising searches */
-.rterms{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 8px;align-items:center}
-.rlist{flex:1;min-height:0;columns:300px;column-gap:22px}
-.rrow{break-inside:avoid;display:grid;grid-template-columns:22px 1fr 86px;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--line);font-size:13px;font-weight:300}
-.rrow .n{color:var(--faint);font-size:11px;text-align:right}
+.chg{font-weight:500}
+/* related searches */
+.rterms{flex:none;display:flex;flex-wrap:wrap;gap:4px}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:2px 7px;border-radius:999px;border:1px solid var(--line);font-size:10px;font-weight:300}
+.chip i{width:8px;height:3px;border-radius:2px}
+.chip.on{border-color:currentColor}
+.rlist{flex:1;min-height:0;overflow:auto;scrollbar-width:thin}
+.rrow{display:grid;grid-template-columns:16px 1fr 70px;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid var(--line);font-size:11.5px;font-weight:300}
+.rrow .n{color:var(--faint);font-size:9.5px;text-align:right}
 .rrow a{color:var(--text);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rrow a:hover{color:#F4CF6B}
-.rrow .v{position:relative;height:18px;border-radius:5px;background:rgba(255,255,255,.04);overflow:hidden}
-.rrow .v i{position:absolute;inset:0 auto 0 0;border-radius:5px}
-.rrow .v span{position:relative;display:block;text-align:right;padding-right:6px;font-size:11px;line-height:18px;font-weight:500}
+.rrow .v{position:relative;height:15px;border-radius:4px;background:rgba(255,255,255,.04);overflow:hidden}
+.rrow .v i{position:absolute;inset:0 auto 0 0;border-radius:4px}
+.rrow .v span{position:relative;display:block;text-align:right;padding-right:5px;font-size:9.5px;line-height:15px;font-weight:500}
 /* table */
-table{width:100%;border-collapse:collapse;font-size:13px;font-weight:300;margin-top:8px}
-th{font-weight:400;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);text-align:right;padding:6px 8px;border-bottom:1px solid rgba(200,137,46,.35);white-space:nowrap}
+.tablewrap{flex:1;min-height:0;overflow:auto;scrollbar-width:thin}
+table{width:100%;border-collapse:collapse;font-size:11px;font-weight:300}
+th{font-weight:400;font-size:8.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);text-align:right;padding:4px 5px;border-bottom:1px solid rgba(200,137,46,.35);white-space:nowrap}
 th:first-child,td:first-child{text-align:left}
-td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
-td i{display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:8px;vertical-align:middle}
-.empty{flex:1;display:grid;place-items:center;color:var(--dim);font-size:13px;font-weight:300;letter-spacing:.08em}
-@media (max-width:560px){.card{padding:10px 26px 8px}h1{font-size:12px}.nav{width:18px}.pill{font-size:11px;padding:3px 8px;gap:5px}.legend{gap:4px}.groups button{font-size:9px;letter-spacing:.08em}}
+td{padding:4px 5px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+td:first-child{max-width:0;width:50%;overflow:hidden;text-overflow:ellipsis}
+td i{display:inline-block;width:9px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+/* editor */
+.edit{flex:1;min-height:0;overflow:auto;scrollbar-width:thin;display:flex;flex-direction:column;gap:10px}
+.grp{border-left:2px solid var(--c);padding-left:8px}
+.ghead{display:flex;align-items:center;gap:6px;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--c);margin-bottom:2px}
+.ghead span{flex:1}
+.trow{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:300;padding:2px 0}
+.trow span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trow em{font-style:normal;font-size:9px;color:var(--gold);letter-spacing:.08em}
+.pm{width:20px;height:20px;border-radius:6px;border:1px solid var(--line);display:grid;place-items:center;font-size:14px;line-height:1;color:var(--dim);flex:none}
+.pm:hover{color:var(--text);border-color:rgba(255,255,255,.25)}
+.pm.arm{width:auto;padding:0 6px;font-size:9.5px;letter-spacing:.08em;color:#FF8A6B;border-color:#FF8A6B}
+.pm.add{color:var(--gold);border-color:rgba(200,137,46,.45)}
+.rel{width:20px;height:20px;display:grid;place-items:center;color:var(--faint);flex:none}
+.rel.on{color:var(--gold)}
+.rel svg{width:12px;height:12px}
+.addrow{display:flex;gap:6px;margin-top:3px}
+.addrow input{flex:1;min-width:0;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:6px;padding:3px 7px;font-size:11px;font-weight:300;outline:none}
+.addrow input:focus{border-color:rgba(200,137,46,.55)}
+.status{font-size:10px;color:var(--dim);min-height:14px}
+.status.err{color:#FF8A6B}
+.empty{flex:1;display:grid;place-items:center;color:var(--dim);font-size:11px;font-weight:300;letter-spacing:.06em;text-align:center}
 </style>
 </head>
 <body>
-<div class="wrap"><div class="card" id="card">
+<div class="wrap">
   <div class="head">
-    <h1>US Search Interest <span id="vname">· Over Time</span></h1>
-    <div class="grow"></div>
-    <div class="seg" id="cats"></div>
-    <div class="seg" id="ranges">
-      <button data-r="3m">3M</button><button data-r="12m">12M</button><button data-r="5y">5Y</button>
-    </div>
-    <button class="icon" id="flip" title="Flip to table">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9a8 8 0 0 1 14-3.5L20 7"/><path d="M20 3v4h-4"/><path d="M20 15a8 8 0 0 1-14 3.5L4 17"/><path d="M4 21v-4h4"/></svg>
-    </button>
+    <h1>Search Interest <span id="vname">· US</span></h1>
+    <button class="icon" id="bRel" title="Related searches"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h10M4 18h6"/></svg></button>
+    <button class="icon" id="bFlip" title="Flip to table"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9a8 8 0 0 1 14-3.5L20 7"/><path d="M20 3v4h-4"/><path d="M20 15a8 8 0 0 1-14 3.5L4 17"/><path d="M4 21v-4h4"/></svg></button>
+    <button class="icon" id="bEdit" title="Edit tracked terms"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></button>
   </div>
-  <button class="nav l" id="prev" title="Previous view">‹</button>
-  <button class="nav r" id="next" title="Next view">›</button>
+  <div class="ctrls">
+    <div class="seg" id="cats"></div>
+    <div class="seg" id="ranges"><button data-r="3m">3M</button><button data-r="12m">12M</button><button data-r="5y">5Y</button></div>
+  </div>
   <div class="face" id="face"><div class="empty">Loading…</div></div>
   <div class="foot"><span id="stamp"></span><span id="unit"></span></div>
-</div></div>
+</div>
 
 <script>
+const API = "https://pflzdnnwurmazwfnxsnc.supabase.co/functions/v1/trends-config";
 const TZ = "America/Los_Angeles";
-const HUES = [42, 8, 172, 265, 205];  // one hue per group; terms in a group are shades of it
-const shade = (gi, k, n) => {
-  const h = HUES[gi % HUES.length] + (k % 2 ? 7 : -7) * (k % 3 ? 1 : 0);
-  const l = n > 1 ? 74 - (k / (n - 1)) * 26 : 64;
-  return `hsl(${h} 72% ${l}%)`;
-};
-const WINDOW = {"3m": [14, "Last 14 days vs prior 14"], "12m": [4, "Last 4 wks vs prior 4"], "5y": [13, "Last 13 wks vs prior 13"]};
-const S = {data: null, cat: null, range: "12m", view: 0, iso: null, group: null, flipped: false, rterm: null, rmode: "rising"};
+const HUES = [42, 8, 172, 265, 205, 330];
+const shade = (gi, k, n) => `hsl(${HUES[gi % HUES.length] + (k % 2 ? 7 : -7) * (k % 3 ? 1 : 0)} 72% ${n > 1 ? 74 - k / (n - 1) * 26 : 64}%)`;
+const WINDOW = {"3m": [14, "14-day change"], "12m": [4, "4-wk change"], "5y": [13, "13-wk change"]};
+const RANGE_TF = {"3m": "today 3-m", "12m": "today 12-m", "5y": "today 5-y"};
+const S = {data: null, config: null, refresh: null, cat: null, range: "12m", mode: "chart", iso: null, group: null, rterm: null, rmode: "rising", status: "", statusErr: false};
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const explore = (q, tf) => `https://trends.google.com/trends/explore?q=${encodeURIComponent(q)}&geo=US&date=${encodeURIComponent(tf || "today 12-m")}`;
-const RANGE_TF = {"3m": "today 3-m", "12m": "today 12-m", "5y": "today 5-y"};
+const explore = (q, tf) => `https://trends.google.com/trends/explore?q=${encodeURIComponent(q)}&geo=US&date=${encodeURIComponent(tf)}`;
 const fmtDate = (s, o) => new Date(s * 1000).toLocaleDateString("en-US", Object.assign({timeZone: TZ}, o));
 const store = {get(k){try{return localStorage.getItem("si_"+k)}catch(e){return null}}, set(k,v){try{localStorage.setItem("si_"+k,v)}catch(e){}}};
-
-// ---------- data prep ----------
-let META = {};  // term -> {color, group, gi}
-const C = () => S.data.categories.find(c => c.key === S.cat) || S.data.categories[0];
-function prepMeta() {
-  const c = C(), groups = c.groups && Object.keys(c.groups).length ? c.groups : {"Terms": c.terms};
-  META = {};
-  Object.entries(groups).forEach(([g, terms], gi) => {
-    terms.forEach((t, k) => { META[t] = {group: g, gi, color: shade(gi, k, terms.length)}; });
-  });
-  c.terms.forEach((t, k) => { if (!META[t]) META[t] = {group: "Other", gi: 4, color: shade(4, k, c.terms.length)}; });
-}
-const R = () => C().ranges[S.range];
-const groupOrder = () => Object.keys(C().groups || {});
-// legend order: by group, then by size within the group
-const terms = () => C().terms.filter(t => R() && R().series[t]).sort((a, b) =>
-  (META[a].gi - META[b].gi) || (avg(R().series[b]) - avg(R().series[a])));
 const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
+
+// ---------- data access ----------
+const DC = () => S.data.categories.find(c => c.key === S.cat) || S.data.categories[0];     // fetched data
+const CC = () => (S.config && S.config.categories.find(c => c.key === DC().key)) || null;  // live config
+const groups = () => (CC() || DC()).groups;
+const R = () => DC().ranges[S.range];
+let META = {};
+function prepMeta() {
+  META = {};
+  Object.entries(groups()).forEach(([g, ts], gi) => ts.forEach((t, k) => { META[t] = {group: g, gi, color: shade(gi, k, ts.length)}; }));
+}
+// terms that are configured AND have data, ordered by group then size
+const terms = () => Object.values(groups()).flat().filter(t => R() && R().series[t])
+  .sort((a, b) => (META[a].gi - META[b].gi) || (avg(R().series[b]) - avg(R().series[a])));
+const pending = () => Object.values(groups()).flat().filter(t => !(R() && R().series[t]));
 function change(vals) {
   const w = WINDOW[S.range][0];
   if (vals.length < 2 * w) return null;
   const now = avg(vals.slice(-w)), before = avg(vals.slice(-2 * w, -w));
   return before ? (now - before) / before * 100 : null;
 }
-function chgHTML(c) {
-  if (c == null) return `<span class="chg flat">–</span>`;
-  const cls = c > 2 ? "up" : c < -2 ? "dn" : "flat";
-  return `<span class="chg ${cls}">${c > 0 ? "▲" : c < 0 ? "▼" : ""}${Math.abs(c).toFixed(0)}%</span>`;
-}
+const chgHTML = c => c == null ? `<span class="chg flat">–</span>` :
+  `<span class="chg ${c > 2 ? "up" : c < -2 ? "dn" : "flat"}">${c > 0 ? "▲" : c < 0 ? "▼" : ""}${Math.abs(c).toFixed(0)}%</span>`;
 const isOn = t => S.iso ? S.iso === t : S.group ? META[t].group === S.group : true;
 
 // ---------- monotone cubic (Fritsch–Carlson) ----------
-function monotonePath(pts) {
-  const n = pts.length;
-  if (n < 2) return "";
-  const dx = [], dy = [], m = [], t = [];
-  for (let i = 0; i < n - 1; i++) { dx[i] = pts[i+1][0] - pts[i][0]; dy[i] = pts[i+1][1] - pts[i][1]; m[i] = dy[i] / dx[i]; }
+function monotonePath(p) {
+  const n = p.length; if (n < 2) return "";
+  const dx = [], m = [], t = [];
+  for (let i = 0; i < n - 1; i++) { dx[i] = p[i+1][0] - p[i][0]; m[i] = (p[i+1][1] - p[i][1]) / dx[i]; }
   t[0] = m[0]; t[n-1] = m[n-2];
   for (let i = 1; i < n - 1; i++) t[i] = m[i-1] * m[i] <= 0 ? 0 : (m[i-1] + m[i]) / 2;
   for (let i = 0; i < n - 1; i++) {
@@ -150,187 +158,231 @@ function monotonePath(pts) {
     const a = t[i] / m[i], b = t[i+1] / m[i], h = a * a + b * b;
     if (h > 9) { const k = 3 / Math.sqrt(h); t[i] = k * a * m[i]; t[i+1] = k * b * m[i]; }
   }
-  let d = `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
-  for (let i = 0; i < n - 1; i++) {
-    const c = dx[i] / 3;
-    d += `C${(pts[i][0]+c).toFixed(1)},${(pts[i][1]+t[i]*c).toFixed(1)} ${(pts[i+1][0]-c).toFixed(1)},${(pts[i+1][1]-t[i+1]*c).toFixed(1)} ${pts[i+1][0].toFixed(1)},${pts[i+1][1].toFixed(1)}`;
-  }
+  let d = `M${p[0][0].toFixed(1)},${p[0][1].toFixed(1)}`;
+  for (let i = 0; i < n - 1; i++) { const c = dx[i] / 3;
+    d += `C${(p[i][0]+c).toFixed(1)},${(p[i][1]+t[i]*c).toFixed(1)} ${(p[i+1][0]-c).toFixed(1)},${(p[i+1][1]-t[i+1]*c).toFixed(1)} ${p[i+1][0].toFixed(1)},${p[i+1][1].toFixed(1)}`; }
   return d;
 }
 
-// ---------- view 0: interest over time ----------
+// ---------- chart ----------
 function viewChart() {
-  const ts = terms();
-  const groups = [...new Set(ts.map(t => META[t].group))];
-  $("face").innerHTML = `
-    <div class="plot" id="plot"><svg id="svg"></svg><div class="tip" id="tip"></div></div>
-    ${groups.length > 1 ? `<div class="groups" id="groups">${groups.map(g => {
-      const n = ts.filter(t => META[t].group === g).length, c = shade(META[ts.find(t => META[t].group === g)].gi, 0, 3);
-      return `<button data-g="${esc(g)}" style="flex:${n};background:${c}" title="${esc(g)}">${esc(g)}</button>`;
-    }).join("")}</div>` : ""}
-    <div class="legend" id="legend">${ts.map(t => `<button class="pill" data-t="${esc(t)}" title="${esc(t)} · ${WINDOW[S.range][1]}"><i style="background:${META[t].color}"></i>${esc(t)} ${chgHTML(change(R().series[t]))}</button>`).join("")}</div>`;
-  $("legend").onclick = e => { const b = e.target.closest(".pill"); if (b) { S.iso = S.iso === b.dataset.t ? null : b.dataset.t; S.group = null; paint(); } };
-  if ($("groups")) $("groups").onclick = e => { const b = e.target.closest("button"); if (b) { S.group = S.group === b.dataset.g ? null : b.dataset.g; S.iso = null; paint(); } };
+  const ts = terms(), gs = [...new Set(ts.map(t => META[t].group))];
+  $("face").innerHTML = `<div class="readout" id="readout"></div>
+    <div class="plot" id="plot"><svg class="chart" id="svg"></svg><div class="tip" id="tip"></div></div>
+    ${gs.length > 1 ? `<div class="groups" id="groups">${gs.map(g => `<button data-g="${esc(g)}" title="${esc(g)}" style="flex:${ts.filter(t => META[t].group === g).length};background:${shade(META[ts.find(t => META[t].group === g)].gi, 0, 3)}">${esc(g)}</button>`).join("")}</div>` : ""}`;
+  if ($("groups")) $("groups").onclick = e => { const b = e.target.closest("button"); if (b) { S.group = S.group === b.dataset.g ? null : b.dataset.g; S.iso = null; draw(); } };
   draw();
 }
 
-let GEOM = null;
+let G = null;
 function draw() {
-  const svg = $("svg"), box = $("plot").getBoundingClientRect();
-  const W = box.width, H = box.height;
+  const box = $("plot").getBoundingClientRect(), W = box.width, H = box.height;
   if (!W || !H) return;
   const r = R(), ts = terms(), n = r.dates.length;
-  const mL = 48, mR = 10, mT = 10, mB = 42, iw = W - mL - mR, ih = H - mT - mB;
+  if (!ts.length) { $("plot").innerHTML = `<div class="empty">No data yet for these terms</div>`; return; }
+  const mL = 34, mR = 4, mT = 6, mB = 34, iw = W - mL - mR, ih = H - mT - mB;
   const all = ts.flatMap(t => r.series[t]).sort((a, b) => a - b);
-  const p75 = all[Math.floor(all.length * .75)] || 0, top = Math.max(100, ...all);
+  const p75 = all[Math.floor(all.length * .75)] || 0, top = Math.max(1, ...all);
   const knee = (top >= 70 && p75 <= 30) ? Math.max(10, Math.ceil(p75 / 5) * 5 + 5) : null;
-  const y = v => {
-    if (!knee) return mT + ih - v / top * ih;
-    return v <= knee ? mT + ih - v / knee * ih * .6 : mT + ih * .4 - (v - knee) / (top - knee) * ih * .4;
-  };
+  const y = v => !knee ? mT + ih - v / top * ih : v <= knee ? mT + ih - v / knee * ih * .6 : mT + ih * .4 - (v - knee) / (top - knee) * ih * .4;
   const x = i => mL + i * iw / (n - 1);
-  const upper = [50, 75, 100].filter(v => v > knee + 8 && v <= top);
-  const ticks = knee ? [...Array(6).keys()].map(i => +(knee * i / 5).toFixed(1)).concat(upper.length ? upper : [top]) : [0, 25, 50, 75, 100];
-  // vertical grid: month (3m/12m) or year (5y) boundaries
-  const vlines = [];
-  let prevKey = null;
-  r.dates.forEach((d, i) => {
-    const key = S.range === "5y" ? fmtDate(d, {year: "numeric"}) : fmtDate(d, {year: "numeric", month: "numeric"});
-    if (prevKey !== null && key !== prevKey) vlines.push(i);
-    prevKey = key;
-  });
-  const step = Math.max(1, Math.ceil(vlines.length / Math.max(2, Math.floor(iw / 70))));
+  const upper = [50, 75, 100].filter(v => v > (knee || 0) + 8 && v <= top);
+  const ticks = knee ? [0, 1, 2, 3, 4, 5].map(i => +(knee * i / 5).toFixed(1)).filter((v, i) => ih > 220 || i % 2 === 0 || i === 5).concat(upper) : [0, 25, 50, 75, 100];
+  const vl = []; let prev = null;
+  r.dates.forEach((d, i) => { const k = S.range === "5y" ? fmtDate(d, {year: "numeric"}) : fmtDate(d, {year: "numeric", month: "numeric"}); if (prev !== null && k !== prev) vl.push(i); prev = k; });
+  const step = Math.max(1, Math.ceil(vl.length / Math.max(2, Math.floor(iw / 52))));
   let g = `<rect x="${mL}" y="${mT}" width="${iw}" height="${ih}" fill="none" stroke="rgba(255,255,255,.09)"/>`;
-  ticks.forEach(v => { g += `<line x1="${mL}" x2="${mL+iw}" y1="${y(v)}" y2="${y(v)}" stroke="rgba(255,255,255,${v === knee ? .12 : .055})"/><text class="tick" x="${mL-8}" y="${y(v)+4}" text-anchor="end">${v}</text>`; });
-  vlines.forEach((i, k) => {
+  ticks.forEach(v => { g += `<line x1="${mL}" x2="${mL+iw}" y1="${y(v)}" y2="${y(v)}" stroke="rgba(255,255,255,${v === knee ? .12 : .055})"/><text class="tick" x="${mL-5}" y="${y(v)+3.5}" text-anchor="end">${v}</text>`; });
+  vl.forEach((i, k) => {
     g += `<line x1="${x(i)}" x2="${x(i)}" y1="${mT}" y2="${mT+ih}" stroke="rgba(255,255,255,.05)"/>`;
-    if (k % step === 0) g += `<text class="tick" x="${x(i)}" y="${mT+ih+17}" text-anchor="middle">${S.range === "5y" ? fmtDate(r.dates[i], {year: "numeric"}) : fmtDate(r.dates[i], {month: "short"}) + (fmtDate(r.dates[i], {month: "numeric"}) === "1" ? " ’" + fmtDate(r.dates[i], {year: "2-digit"}) : "")}</text>`;
+    if (k % step === 0) g += `<text class="tick" x="${x(i)}" y="${mT+ih+13}" text-anchor="middle">${S.range === "5y" ? fmtDate(r.dates[i], {year: "numeric"}) : fmtDate(r.dates[i], {month: "short"})}</text>`;
   });
-  g += `<text class="atitle" id="xt" x="${mL}" y="${H-4}">${S.range === "3m" ? "Day" : "Week"}</text><text class="atitle" id="yt" transform="translate(13,${mT+ih}) rotate(-90)">Search interest</text>`;
-  // isolated series baseline (its own range average) — the only dashed line
+  g += `<text class="atitle" id="xt" x="${mL}" y="${H-3}">${S.range === "3m" ? "Day" : "Week"}</text><text class="atitle" id="yt" transform="translate(10,${mT+ih}) rotate(-90)">Search interest</text>`;
   if (S.iso) {
     const a = avg(r.series[S.iso]);
-    g += `<line x1="${mL}" x2="${mL+iw}" y1="${y(a)}" y2="${y(a)}" stroke="${META[S.iso].color}" stroke-width="2.6" stroke-dasharray="8 6" opacity=".9"/><text class="tick" x="${mL+iw-4}" y="${y(a)-6}" text-anchor="end" style="fill:${META[S.iso].color}">${esc(S.iso)} avg: ${a.toFixed(1)}</text>`;
+    g += `<line x1="${mL}" x2="${mL+iw}" y1="${y(a)}" y2="${y(a)}" stroke="${META[S.iso].color}" stroke-width="2.5" stroke-dasharray="8 6" opacity=".9"/>`;
   }
-  ts.forEach(t => {
-    const d = monotonePath(r.series[t].map((v, i) => [x(i), y(v)]));
-    g += `<path class="data" data-t="${esc(t)}" d="${d}" stroke="${META[t].color}"/>`;
-  });
-  g += `<g id="hover" style="display:none"><line id="guide" y1="${mT}" y2="${mT+ih}" stroke="rgba(235,221,221,.35)"/><g id="marks"></g></g>`;
-  g += `<rect id="hit" x="${mL}" y="${mT}" width="${iw}" height="${ih}" fill="transparent"/>`;
-  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
-  svg.innerHTML = g;
-  // direction arrows placed from measured label extents
+  ts.forEach(t => { g += `<path class="data${S.iso === t || (S.group && META[t].group === S.group) ? " hot" : ""}${isOn(t) ? "" : " fade"}" d="${monotonePath(r.series[t].map((v, i) => [x(i), y(v)]))}" stroke="${META[t].color}"/>`; });
+  g += `<g id="hover" style="display:none"><line id="guide" y1="${mT}" y2="${mT+ih}" stroke="rgba(235,221,221,.35)"/><g id="marks"></g></g><rect id="hit" x="${mL}" y="${mT}" width="${iw}" height="${ih}" fill="transparent"/>`;
+  const svg = $("svg"); svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.innerHTML = g;
   const xt = $("xt").getBBox(), yt = $("yt").getBBox();
-  svg.insertAdjacentHTML("beforeend", `<text class="atitle" x="${xt.x + xt.width + 5}" y="${H-4}">→</text>` +
-    `<text class="atitle" transform="translate(13,${mT + ih - yt.width - 7}) rotate(-90)">→</text>`);
-  GEOM = {x, y, mL, iw, mT, ih, n, W};
+  svg.insertAdjacentHTML("beforeend", `<text class="atitle" x="${xt.x + xt.width + 4}" y="${H-3}">→</text><text class="atitle" transform="translate(10,${mT + ih - yt.width - 5}) rotate(-90)">→</text>`);
+  G = {x, y, mL, iw, mT, ih, n, W};
   $("hit").addEventListener("pointermove", hover);
-  $("hit").addEventListener("pointerleave", () => { $("hover").style.display = "none"; $("tip").style.display = "none"; });
-  $("hit").addEventListener("click", () => { if (S.iso || S.group) { S.iso = S.group = null; paint(); } });
-  paint(true);
+  $("hit").addEventListener("pointerleave", () => { $("hover").style.display = "none"; $("tip").style.display = "none"; readout(); });
+  $("hit").addEventListener("click", pick);
+  document.querySelectorAll("#groups button").forEach(b => b.classList.toggle("fade", (S.group && S.group !== b.dataset.g) || (S.iso && META[S.iso].group !== b.dataset.g)));
+  readout();
 }
 
-function paint(skipRedraw) {
-  if (!skipRedraw && S.view === 0 && !S.flipped) { draw(); return; }
-  document.querySelectorAll("path.data").forEach(p => {
-    const t = p.dataset.t;
-    p.classList.toggle("hot", S.iso === t || (S.group && META[t].group === S.group));
-    p.classList.toggle("fade", !isOn(t));
-  });
-  document.querySelectorAll(".pill").forEach(b => { b.classList.toggle("fade", !isOn(b.dataset.t)); b.classList.toggle("hot", S.iso === b.dataset.t); b.style.color = S.iso === b.dataset.t ? META[b.dataset.t].color : ""; });
-  document.querySelectorAll(".groups button").forEach(b => b.classList.toggle("fade", (S.group && S.group !== b.dataset.g) || (S.iso && META[S.iso].group !== b.dataset.g)));
+const idxAt = e => { const b = $("svg").getBoundingClientRect(), px = (e.clientX - b.left) * (G.W / b.width); return Math.max(0, Math.min(G.n - 1, Math.round((px - G.mL) / G.iw * (G.n - 1)))); };
+function pick(e) {  // tap a line to isolate it; tap empty space to clear
+  const i = idxAt(e), b = $("svg").getBoundingClientRect(), py = (e.clientY - b.top) * (G.W / b.width);
+  let best = null, dist = 14;
+  terms().filter(isOn).forEach(t => { const d = Math.abs(G.y(R().series[t][i]) - py); if (d < dist) { dist = d; best = t; } });
+  S.iso = best && best !== S.iso ? best : null; S.group = null; draw();
 }
-
+function readout(t, i) {
+  t = t || S.iso;
+  if (!t) { $("readout").innerHTML = S.group ? `<b>${esc(S.group)}</b> · tap a line to isolate it` : `Tap a line to isolate it · tap a group below`; return; }
+  const v = R().series[t];
+  $("readout").innerHTML = `<i style="background:${META[t].color}"></i><b>${esc(t)}</b>${i != null ? v[i].toFixed(1) : "latest " + v[v.length - 1].toFixed(1)} · avg ${avg(v).toFixed(1)} · ${chgHTML(change(v))} ${WINDOW[S.range][1]}`;
+}
 function hover(e) {
-  const {x, mL, iw, n, mT, W} = GEOM, r = R();
-  const box = $("svg").getBoundingClientRect(), px = (e.clientX - box.left) * (W / box.width);
-  const i = Math.max(0, Math.min(n - 1, Math.round((px - mL) / iw * (n - 1))));
+  const i = idxAt(e), r = R(), {x, mT, W} = G;
   const ts = terms().filter(isOn).sort((a, b) => r.series[b][i] - r.series[a][i]);
   $("hover").style.display = "";
   $("guide").setAttribute("x1", x(i)); $("guide").setAttribute("x2", x(i));
-  $("marks").innerHTML = ts.map(t => `<circle cx="${x(i)}" cy="${GEOM.y(r.series[t][i])}" r="3.6" fill="${META[t].color}" stroke="#0A0B0D" stroke-width="1.2"/>`).join("");
-  const label = S.range === "3m" ? fmtDate(r.dates[i], {weekday: "short", month: "short", day: "numeric", year: "numeric"}) : "Week of " + fmtDate(r.dates[i], {month: "short", day: "numeric", year: "numeric"});
+  $("marks").innerHTML = ts.map(t => `<circle cx="${x(i)}" cy="${G.y(r.series[t][i])}" r="3.2" fill="${META[t].color}" stroke="#0A0B0D" stroke-width="1.1"/>`).join("");
+  const label = S.range === "3m" ? fmtDate(r.dates[i], {month: "short", day: "numeric", year: "numeric"}) : "Week of " + fmtDate(r.dates[i], {month: "short", day: "numeric", year: "numeric"});
+  const shown = ts.slice(0, 12);
   const tip = $("tip");
-  tip.innerHTML = `<b>${label}</b>` + ts.map(t => `<div class="r"><i style="background:${META[t].color}"></i><span>${esc(t)}</span>${r.series[t][i].toFixed(1)}</div>`).join("");
+  tip.innerHTML = `<b>${label}</b>` + shown.map(t => `<div class="r"><i style="background:${META[t].color}"></i><span>${esc(t)}</span>${r.series[t][i].toFixed(1)}</div>`).join("") + (ts.length > 12 ? `<div class="r" style="color:var(--dim)">+ ${ts.length - 12} more</div>` : "");
   tip.style.display = "block";
-  const pw = $("plot").clientWidth, sx = x(i) * box.width / W;
-  tip.style.left = (sx + 14 + tip.offsetWidth > pw ? sx - tip.offsetWidth - 14 : sx + 14) + "px";
-  tip.style.top = Math.max(0, (mT + 4)) + "px";
+  const box = $("svg").getBoundingClientRect(), sx = x(i) * box.width / W, pw = $("plot").clientWidth;
+  tip.style.left = (sx + 10 + tip.offsetWidth > pw ? Math.max(0, sx - tip.offsetWidth - 10) : sx + 10) + "px";
+  tip.style.top = (mT + 2) + "px";
+  if (S.iso) readout(S.iso, i);
 }
 
-// ---------- view 1: rising searches ----------
-function viewRising() {
-  const rel = C().related || {}, keys = Object.keys(rel);
+// ---------- related searches ----------
+function viewRelated() {
+  const rel = DC().related || {}, keys = Object.keys(rel);
   if (!keys.length) { $("face").innerHTML = `<div class="empty">No related searches yet</div>`; return; }
   if (!keys.includes(S.rterm)) S.rterm = keys[0];
   const list = (rel[S.rterm] || {})[S.rmode] || [];
   const maxPct = Math.max(1, ...list.filter(k => k.f !== "Breakout").map(k => k.v));
-  const c = (META[S.rterm] || {}).color || "#F4CF6B";
-  $("face").innerHTML = `
-    <div class="rterms">
-      <div class="seg" id="rmode"><button data-m="rising" class="${S.rmode === "rising" ? "on" : ""}">RISING</button><button data-m="top" class="${S.rmode === "top" ? "on" : ""}">TOP</button></div>
-      ${keys.map(k => `<button class="pill ${k === S.rterm ? "hot" : ""}" data-k="${esc(k)}" style="${k === S.rterm ? "color:" + ((META[k] || {}).color || "") : ""}"><i style="background:${(META[k] || {}).color || "#999"}"></i>${esc(k)}</button>`).join("")}
-    </div>
+  const col = t => (META[t] || {}).color || "#F4CF6B";
+  $("face").innerHTML = `<div class="rterms" id="rterms">
+      <div class="seg"><button data-m="rising" class="${S.rmode === "rising" ? "on" : ""}">Rising</button><button data-m="top" class="${S.rmode === "top" ? "on" : ""}">Top</button></div>
+      ${keys.map(k => `<button class="chip ${k === S.rterm ? "on" : ""}" data-k="${esc(k)}" style="${k === S.rterm ? "color:" + col(k) : ""}"><i style="background:${col(k)}"></i>${esc(k)}</button>`).join("")}</div>
     <div class="rlist">${list.length ? list.map((k, i) => {
       const w = S.rmode === "top" ? k.v : k.f === "Breakout" ? 100 : Math.max(4, Math.log10(1 + k.v) / Math.log10(1 + maxPct) * 92);
-      return `<div class="rrow"><span class="n">${i + 1}</span><a href="${explore(k.q, "today 3-m")}" target="_blank" rel="noopener" title="${esc(k.q)}">${esc(k.q)}</a>
-        <span class="v"><i style="width:${w}%;background:${c};opacity:${k.f === "Breakout" ? .55 : .3}"></i><span>${esc(k.f || k.v)}</span></span></div>`;
+      return `<div class="rrow"><span class="n">${i + 1}</span><a href="${explore(k.q, "today 3-m")}" target="_blank" rel="noopener" title="${esc(k.q)}">${esc(k.q)}</a><span class="v"><i style="width:${w}%;background:${col(S.rterm)};opacity:${k.f === "Breakout" ? .55 : .3}"></i><span>${esc(k.f || k.v)}</span></span></div>`;
     }).join("") : `<div class="empty">None reported</div>`}</div>`;
-  $("face").querySelector(".rterms").onclick = e => {
-    const m = e.target.closest("[data-m]"), k = e.target.closest("[data-k]");
-    if (m) S.rmode = m.dataset.m; else if (k) S.rterm = k.dataset.k; else return;
-    viewRising();
-  };
+  $("rterms").onclick = e => { const m = e.target.closest("[data-m]"), k = e.target.closest("[data-k]");
+    if (m) S.rmode = m.dataset.m; else if (k) S.rterm = k.dataset.k; else return; render(); };
 }
 
-// ---------- back face: table ----------
+// ---------- table ----------
 function viewTable() {
-  const r = R();
-  const rows = terms().map(t => {
-    const v = r.series[t], pk = v.indexOf(Math.max(...v));
-    return {t, last: v[v.length - 1], a: avg(v), pk: v[pk], pkd: r.dates[pk], c: change(v)};
-  }).sort((a, b) => b.a - a.a);
-  $("face").innerHTML = `<table><thead><tr><th>Term</th><th>Latest</th><th>Range avg</th><th>Peak</th><th>Peak date</th><th>${WINDOW[S.range][1]}</th></tr></thead><tbody>${rows.map(o =>
-    `<tr><td><i style="background:${META[o.t].color}"></i><a href="${explore(o.t, RANGE_TF[S.range])}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none">${esc(o.t)}</a></td><td>${o.last.toFixed(1)}</td><td>${o.a.toFixed(1)}</td><td>${o.pk.toFixed(1)}</td><td>${fmtDate(o.pkd, {month: "short", day: "numeric", year: "numeric"})}</td><td>${chgHTML(o.c)}</td></tr>`).join("")}</tbody></table>`;
+  const r = R(), rows = terms().map(t => ({t, a: avg(r.series[t]), last: r.series[t][r.series[t].length - 1], c: change(r.series[t])})).sort((a, b) => b.a - a.a);
+  $("face").innerHTML = `<div class="tablewrap"><table><thead><tr><th>Term</th><th>Avg</th><th>Latest</th><th>${WINDOW[S.range][1]}</th></tr></thead><tbody>${rows.map(o =>
+    `<tr><td title="${esc(o.t)}"><i style="background:${META[o.t].color}"></i><a href="${explore(o.t, RANGE_TF[S.range])}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none">${esc(o.t)}</a></td><td>${o.a.toFixed(1)}</td><td>${o.last.toFixed(1)}</td><td>${chgHTML(o.c)}</td></tr>`).join("")}</tbody></table></div>`;
 }
+
+// ---------- editor ----------
+const PLUS = `+`, RELSVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h10M4 18h6"/></svg>`;
+function viewEdit() {
+  if (!S.config) { $("face").innerHTML = `<div class="empty">Loading tracked terms…</div>`; loadConfig().then(() => S.mode === "edit" && render()); return; }
+  const key = store.get("key"), cc = CC(), rf = new Set(cc.related_for || []), wait = new Set(pending());
+  $("face").innerHTML = `<div class="edit" id="edit">
+    ${key ? "" : `<div><div class="ghead" style="--c:var(--gold)"><span>Edit key</span></div><div class="addrow"><input id="keyIn" type="password" placeholder="Enter edit key"><button class="pm add" data-a="key">${PLUS}</button></div></div>`}
+    ${Object.entries(cc.groups).map(([g, ts], gi) => `<div class="grp" style="--c:${shade(gi, 0, 3)}">
+      <div class="ghead"><span>${esc(g)}</span><button class="pm" data-a="remove_group" data-g="${esc(g)}" title="Remove group">−</button></div>
+      ${ts.map(t => `<div class="trow"><span title="${esc(t)}">${esc(t)}</span>${wait.has(t) ? `<em>PENDING</em>` : ""}
+        <button class="rel ${rf.has(t) ? "on" : ""}" data-a="toggle_related" data-g="${esc(g)}" data-t="${esc(t)}" title="${rf.has(t) ? "Related searches on" : "Show related searches"}">${RELSVG}</button>
+        <button class="pm" data-a="remove_term" data-g="${esc(g)}" data-t="${esc(t)}" title="Stop tracking">−</button></div>`).join("")}
+      <div class="addrow"><input data-in="term" data-g="${esc(g)}" placeholder="Add a term to ${esc(g)}" maxlength="60"><button class="pm add" data-a="add_term" data-g="${esc(g)}">${PLUS}</button></div>
+    </div>`).join("")}
+    <div><div class="ghead" style="--c:var(--dim)"><span>New group</span></div>
+      <div class="addrow"><input id="ngName" placeholder="Group name" maxlength="40"><input id="ngTerm" placeholder="First term" maxlength="60"><button class="pm add" data-a="add_group">${PLUS}</button></div></div>
+    <div class="status ${S.statusErr ? "err" : ""}" id="status">${esc(S.status)}</div>
+  </div>`;
+  $("edit").onclick = onEdit;
+  $("edit").onkeydown = e => { if (e.key === "Enter") { const btn = e.target.parentElement.querySelector("button"); if (btn) btn.click(); } };
+}
+let armed = null, armTimer;
+async function onEdit(e) {
+  const b = e.target.closest("button[data-a]"); if (!b) return;
+  const a = b.dataset.a, g = b.dataset.g, t = b.dataset.t;
+  if (a === "key") { const v = $("keyIn").value.trim(); if (v) { store.set("key", v); render(); } return; }
+  if (a.startsWith("remove") && armed !== b.dataset.a + g + t) {  // first tap arms, second tap removes
+    document.querySelectorAll(".pm.arm").forEach(x => { x.classList.remove("arm"); x.textContent = "−"; });
+    armed = b.dataset.a + g + t; b.classList.add("arm"); b.textContent = "Remove";
+    clearTimeout(armTimer); armTimer = setTimeout(() => { armed = null; b.classList.remove("arm"); b.textContent = "−"; }, 3000);
+    return;
+  }
+  armed = null;
+  const body = {op: a, cat: DC().key, group: g};
+  if (t) body.term = t;
+  if (a === "add_term") body.term = b.parentElement.querySelector("input").value;
+  if (a === "add_group") { body.group = $("ngName").value; body.term = $("ngTerm").value; }
+  if ((a === "add_term" || a === "add_group") && !String(body.term || "").trim()) return;
+  if (!store.get("key")) { setStatus("Enter the edit key first", true); return; }
+  setStatus("Saving…");
+  try {
+    const r = await fetch(API, {method: "POST", headers: {"content-type": "application/json", "x-edit-key": store.get("key")}, body: JSON.stringify(body)});
+    const j = await r.json();
+    if (r.status === 401) { store.set("key", ""); try { localStorage.removeItem("si_key"); } catch (_) {} }
+    if (!r.ok) throw new Error(j.error || r.statusText);
+    S.config = j.config; S.refresh = {status: "queued"};
+    setStatus(a === "remove_term" || a === "remove_group" ? "Saved. Removed from the chart now." : "Saved. New data arrives in about 10 minutes.");
+    S.iso = S.group = null; prepMeta(); render(); poll();
+  } catch (err) { setStatus(err.message, true); render(); }
+}
+function setStatus(msg, err) { S.status = msg; S.statusErr = !!err; const el = $("status"); if (el) { el.textContent = msg; el.className = "status" + (err ? " err" : ""); } }
 
 // ---------- shell ----------
 function render() {
   if (!S.data) return;
-  if (!C().ranges[S.range]) S.range = Object.keys(C().ranges)[0];
+  if (!DC().ranges[S.range]) S.range = Object.keys(DC().ranges)[0];
   prepMeta();
-  $("cats").innerHTML = S.data.categories.map(c => `<button data-c="${esc(c.key)}" class="${c.key === C().key ? "on" : ""}">${esc(c.label.toUpperCase())}</button>`).join("");
+  $("cats").innerHTML = S.data.categories.map(c => `<button data-c="${esc(c.key)}" class="${c.key === DC().key ? "on" : ""}">${esc(c.label)}</button>`).join("");
   $("cats").style.display = S.data.categories.length > 1 ? "" : "none";
-  $("stamp").textContent = "Updated " + new Date(C().updated * 1000).toLocaleString("en-US", {timeZone: TZ, month: "numeric", day: "numeric", year: "2-digit", hour: "numeric", minute: "2-digit"}) + " PT · Google Trends, US";
-  document.querySelectorAll("#ranges button").forEach(b => { b.classList.toggle("on", b.dataset.r === S.range); b.disabled = !C().ranges[b.dataset.r]; b.style.opacity = C().ranges[b.dataset.r] ? "" : .35; });
-  $("ranges").style.display = S.view === 1 && !S.flipped ? "none" : "";
-  $("vname").textContent = S.flipped ? "· Table" : S.view === 0 ? "· Over Time" : "· Related Searches (90 days)";
-  $("unit").textContent = S.view === 1 && !S.flipped ? (S.rmode === "rising" ? "Rising: growth vs prior period · Breakout = over 5,000%" : "Top: relative to the most searched related term (100)") : "100 = highest point of any term in the range";
-  if (S.flipped) viewTable(); else if (S.view === 0) viewChart(); else viewRising();
+  document.querySelectorAll("#ranges button").forEach(b => { b.classList.toggle("on", b.dataset.r === S.range); b.disabled = !DC().ranges[b.dataset.r]; b.style.opacity = DC().ranges[b.dataset.r] ? "" : .35; });
+  $("ranges").style.display = S.mode === "related" || S.mode === "edit" ? "none" : "";
+  ["bRel", "bFlip", "bEdit"].forEach(id => $(id).classList.toggle("on", S.mode === {bRel: "related", bFlip: "table", bEdit: "edit"}[id]));
+  $("vname").textContent = {chart: "· US", table: "· Table", related: "· Related, 90 days", edit: "· Tracked terms"}[S.mode];
+  const busy = S.refresh && (S.refresh.status === "queued" || S.refresh.status === "in_progress");
+  $("stamp").innerHTML = `<span class="dot${busy ? " busy" : ""}"></span>${busy ? "Updating… · " : ""}Updated ${new Date(DC().updated * 1000).toLocaleString("en-US", {timeZone: TZ, month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit"})} PT`;
+  $("unit").textContent = S.mode === "related" ? (S.rmode === "rising" ? "Growth vs prior period · Breakout = 5,000%+" : "100 = most searched related term") : S.mode === "edit" ? "" : "100 = highest point in range";
+  ({chart: viewChart, table: viewTable, related: viewRelated, edit: viewEdit})[S.mode]();
 }
 
-async function load() {
-  try {
-    const r = await fetch("interest.json?_=" + Date.now(), {cache: "no-store"});
-    S.data = await r.json();
-    if (!S.data.categories) S.data = {categories: [Object.assign({key: "borrowing", label: "Borrowing"}, S.data)]};
-    render();
-  } catch (e) { $("face").innerHTML = `<div class="empty">Search interest data isn't available yet</div>`; }
+async function loadData() {
+  const r = await fetch("interest.json?_=" + Date.now(), {cache: "no-store"});
+  const d = await r.json();
+  S.data = d.categories ? d : {categories: [Object.assign({key: "borrowing", label: "Borrowing"}, d)]};
+}
+async function loadConfig() {
+  try { const j = await (await fetch(API, {cache: "no-store"})).json(); if (j.config) { S.config = j.config; S.refresh = j.refresh; } } catch (e) {}
+}
+let pollTimer;
+function poll() {  // while an update is running, check every minute and pick up new data when it lands
+  clearTimeout(pollTimer);
+  pollTimer = setTimeout(async () => {
+    const before = S.data && S.data.updated;
+    await loadConfig();
+    try { await loadData(); } catch (e) {}
+    const busy = S.refresh && (S.refresh.status === "queued" || S.refresh.status === "in_progress");
+    if (S.data.updated !== before) setStatus("New data loaded.");
+    if (S.mode !== "edit" || S.data.updated !== before || !busy) render();
+    if (busy || pending().length) poll();
+  }, 60000);
+}
+
+async function start() {
+  try { await loadData(); } catch (e) { $("face").innerHTML = `<div class="empty">Search interest data isn't available yet</div>`; return; }
+  render();
+  await loadConfig();
+  render();
+  const busy = S.refresh && (S.refresh.status === "queued" || S.refresh.status === "in_progress");
+  if (busy || pending().length) poll();
 }
 
 const q = new URLSearchParams(location.search);
 S.range = q.get("range") || store.get("range") || "12m";
-S.view = q.get("view") === "rising" ? 1 : 0;
 S.cat = q.get("cat") || store.get("cat");
-$("cats").onclick = e => { const b = e.target.closest("button"); if (b && b.dataset.c !== C().key) { S.cat = b.dataset.c; store.set("cat", S.cat); S.iso = S.group = null; S.rterm = null; render(); } };
+S.mode = q.get("view") === "rising" ? "related" : "chart";
+$("cats").onclick = e => { const b = e.target.closest("button"); if (b) { S.cat = b.dataset.c; store.set("cat", S.cat); S.iso = S.group = S.rterm = null; render(); } };
 $("ranges").onclick = e => { const b = e.target.closest("button"); if (b && !b.disabled) { S.range = b.dataset.r; store.set("range", S.range); render(); } };
-$("flip").onclick = () => { S.flipped = !S.flipped; render(); };
-$("prev").onclick = $("next").onclick = () => { S.view = 1 - S.view; S.flipped = false; render(); };
-document.addEventListener("keydown", e => { if (e.key === "Escape" && (S.iso || S.group)) { S.iso = S.group = null; paint(); } });
-let rt; new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(() => { if (S.data && S.view === 0 && !S.flipped) draw(); }, 80); }).observe(document.body);
-load();
-setInterval(load, 60 * 60 * 1000);
+const toggle = m => () => { S.mode = S.mode === m ? "chart" : m; S.status = ""; render(); };
+$("bRel").onclick = toggle("related"); $("bFlip").onclick = toggle("table"); $("bEdit").onclick = toggle("edit");
+document.addEventListener("keydown", e => { if (e.key === "Escape" && (S.iso || S.group)) { S.iso = S.group = null; draw(); } });
+let rt; new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(() => { if (S.data && S.mode === "chart") draw(); }, 80); }).observe(document.body);
+start();
+setInterval(() => loadData().then(() => S.mode !== "edit" && render()).catch(() => {}), 60 * 60 * 1000);
 </script>
 </body>
 </html>

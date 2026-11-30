@@ -74,6 +74,13 @@ def scaled_range(terms, geo, timeframe):
         _, series, _ = timeline([bridge] + batch, geo, timeframe)
         n = min(len(dates), len(series[bridge]))
         here = sum(series[bridge][:n])
+        if not here:
+            # a newly added term dwarfs the bridge: re-measure against the biggest term instead
+            bridge = max(out, key=lambda t: sum(out[t]))
+            time.sleep(4)
+            _, series, _ = timeline([bridge] + batch, geo, timeframe)
+            here = sum(series[bridge][:n])
+            print(f"  re-bridged {batch} through {bridge!r}")
         factor = sum(out[bridge][:n]) / here if here else 1.0
         if not here:
             print(f"  bridge {bridge!r} read 0; {batch} left unscaled")

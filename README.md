@@ -15,3 +15,8 @@ Add an **Embed** widget and paste the page URL (with any preset parameters).
 - Categories (Borrowing, Betting), their terms and color groups live in `terms.json`; data refreshes daily (`interest.py` → `site/interest.json`).
 - Edit the page in `interest.src.html`, then run `python3 build.py` to embed the font into `site/interest.html`.
 - Link options: `?cat=borrowing|betting`, `?range=3m|12m|5y`, `?view=rising`
+
+## Editing tracked terms
+The **+** button in the search interest widget opens the term editor (add/remove terms and groups, toggle related searches).
+Edits go through the Supabase edge function `trends-config` (source in `supabase/functions/trends-config`), which commits
+`terms.json` here; that push starts the `interest` workflow, and the site redeploys when it finishes (about 10 minutes).
