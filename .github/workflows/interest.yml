@@ -26,5 +26,14 @@ jobs:
         run: |
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          git add site/interest.json
-          git diff --cached --quiet || (git commit -m "Update search interest" && git pull --rebase -q && git push)
+          # the fresh file always wins: lay it on top of whatever main is now
+          cp site/interest.json /tmp/interest.json
+          for i in 1 2 3; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            cp /tmp/interest.json site/interest.json
+            git add site/interest.json
+            git diff --cached --quiet && exit 0
+            git commit -qm "Update search interest" && git push -q origin HEAD:main && exit 0
+            sleep 5
+          done
+          exit 1
