@@ -14,7 +14,7 @@ Add an **Embed** widget and paste the page URL (with any preset parameters).
 - Page: https://cardboardclub.github.io/trends-now/interest.html
 - Categories (Borrowing, Betting), their terms and color groups live in `terms.json`; data refreshes daily (`interest.py` → `site/interest.json`).
 - Edit the page in `interest.src.html`, then run `python3 build.py` to embed the font into `site/interest.html`.
-- Link options: `?cat=borrowing|betting`, `?range=3m|12m|5y`, `?view=rising`
+- Link options: `?cat=borrowing|betting`, `?window=1d|3d|7d|30d`, `?view=rising`
 
 ## Editing tracked terms
 The **+** button in the search interest widget opens the term editor (add/remove terms and groups, toggle related searches).
