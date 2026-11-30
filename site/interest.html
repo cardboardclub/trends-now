@@ -189,7 +189,8 @@ function draw() {
     return v <= knee ? mT + ih - v / knee * ih * .6 : mT + ih * .4 - (v - knee) / (top - knee) * ih * .4;
   };
   const x = i => mL + i * iw / (n - 1);
-  const ticks = knee ? [...Array(6).keys()].map(i => +(knee * i / 5).toFixed(1)).concat([Math.round((knee + top) / 2), top]) : [0, 25, 50, 75, 100];
+  const upper = [50, 75, 100].filter(v => v > knee + 8 && v <= top);
+  const ticks = knee ? [...Array(6).keys()].map(i => +(knee * i / 5).toFixed(1)).concat(upper.length ? upper : [top]) : [0, 25, 50, 75, 100];
   // vertical grid: month (3m/12m) or year (5y) boundaries
   const vlines = [];
   let prevKey = null;
@@ -303,7 +304,7 @@ function render() {
   $("cats").style.display = S.data.categories.length > 1 ? "" : "none";
   $("stamp").textContent = "Updated " + new Date(C().updated * 1000).toLocaleString("en-US", {timeZone: TZ, month: "numeric", day: "numeric", year: "2-digit", hour: "numeric", minute: "2-digit"}) + " PT · Google Trends, US";
   document.querySelectorAll("#ranges button").forEach(b => { b.classList.toggle("on", b.dataset.r === S.range); b.disabled = !C().ranges[b.dataset.r]; b.style.opacity = C().ranges[b.dataset.r] ? "" : .35; });
-  $("ranges").style.visibility = S.view === 1 && !S.flipped ? "hidden" : "";
+  $("ranges").style.display = S.view === 1 && !S.flipped ? "none" : "";
   $("vname").textContent = S.flipped ? "· Table" : S.view === 0 ? "· Over Time" : "· Related Searches (90 days)";
   $("unit").textContent = S.view === 1 && !S.flipped ? (S.rmode === "rising" ? "Rising: growth vs prior period · Breakout = over 5,000%" : "Top: relative to the most searched related term (100)") : "100 = highest point of any term in the range";
   if (S.flipped) viewTable(); else if (S.view === 0) viewChart(); else viewRising();
