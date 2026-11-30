@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI &amp; Space News</title>
+<style>
+@font-face{font-family:"Mont";src:url(data:font/woff2;base64,__FONT__) format("woff2");font-weight:100 900;font-display:block}
+:root{--text:#EBDDDD;--dim:#A39B9B;--faint:#6B6565;--gold:#C8892E;--line:rgba(255,255,255,.07)}
+*{box-sizing:border-box}
+html,body{margin:0;background:transparent;color:var(--text);font-family:"Mont",system-ui,sans-serif}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+a{color:inherit;text-decoration:none}
+.top{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;padding:6px 4px;background:rgba(14,14,16,.82);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+h1{margin:0;flex:1;font-weight:300;font-size:11px;letter-spacing:.18em;text-transform:uppercase}
+.seg{display:inline-flex;border:1px solid rgba(200,137,46,.45);border-radius:7px;overflow:hidden}
+.seg button{padding:3px 10px;font-size:9.5px;letter-spacing:.14em;color:var(--dim);text-transform:uppercase}
+.seg button.on{background:rgba(200,137,46,.18);color:var(--text)}
+.list{padding:6px 4px}
+.hero{position:relative;display:block;border-radius:10px;overflow:hidden;margin-bottom:6px;aspect-ratio:16/9;background:#141518}
+.hero img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .4s}
+.hero:hover img{transform:scale(1.03)}
+.hero .cap{position:absolute;inset:auto 0 0 0;padding:28px 10px 9px;background:linear-gradient(180deg,transparent,rgba(8,8,10,.92) 55%)}
+.hero .t{font-size:14px;font-weight:600;line-height:1.3}
+.meta{font-size:9.5px;color:var(--dim);letter-spacing:.04em;margin-bottom:3px;display:flex;gap:6px;align-items:center}
+.meta b{font-weight:500;color:var(--gold);letter-spacing:.08em;text-transform:uppercase;font-size:8.5px}
+.dot{width:6px;height:6px;border-radius:50%;background:#F4CF6B;box-shadow:0 0 6px rgba(244,207,107,.7)}
+.row{display:grid;grid-template-columns:88px 1fr;gap:9px;padding:7px 2px;border-bottom:1px solid var(--line)}
+.row:hover{background:rgba(255,255,255,.03)}
+.thumb{width:88px;height:58px;border-radius:7px;object-fit:cover;background:linear-gradient(135deg,#1c1d22,#101114);display:block}
+.row .t{font-size:12px;font-weight:500;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.row .x{margin-top:2px;font-size:10px;font-weight:300;color:var(--dim);line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.msg{padding:28px 10px;text-align:center;color:var(--dim);font-size:11px;font-weight:300}
+.foot{padding:8px 4px 10px;font-size:9px;color:var(--faint);font-weight:300}
+
+html{scrollbar-width:thin;scrollbar-color:rgba(200,137,46,.28) transparent}
+*{scrollbar-width:thin;scrollbar-color:rgba(200,137,46,.28) transparent}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(200,137,46,.28);border-radius:6px}
+::-webkit-scrollbar-thumb:hover{background:rgba(200,137,46,.5)}
+::-webkit-scrollbar-corner{background:transparent}
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>News</h1>
+  <div class="seg" id="tabs"><button data-t="ai">AI</button><button data-t="space">Space</button></div>
+</div>
+<div class="list" id="list"><div class="msg">Loading…</div></div>
+<div class="foot" id="foot"></div>
+<script>
+const TZ = "America/Los_Angeles";
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const store = {get(k){try{return localStorage.getItem("nw_"+k)}catch(e){return null}}, set(k,v){try{localStorage.setItem("nw_"+k,v)}catch(e){}}};
+const q = new URLSearchParams(location.search);
+const S = {d: null, topic: q.get("topic") || store.get("topic") || "ai"};
+const seen = {ai: +(store.get("seen_ai") || 0), space: +(store.get("seen_space") || 0)};
+function ago(t) {
+  const m = Math.max(0, (Date.now() / 1000 - t) / 60);
+  if (m < 60) return Math.round(m) + "m ago";
+  const h = m / 60; if (h < 24) return Math.round(h) + "h ago";
+  return Math.round(h / 24) + "d ago";
+}
+const img = (src, cls) => src ? `<img class="${cls}" src="${esc(src)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.removeAttribute('src')">` : `<span class="${cls}"></span>`;
+function render() {
+  document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.t === S.topic));
+  const items = (S.d && S.d.topics[S.topic]) || [];
+  if (!items.length) { $("list").innerHTML = `<div class="msg">No stories right now</div>`; return; }
+  const isNew = i => seen[S.topic] && i.d > seen[S.topic];
+  const meta = i => `<div class="meta">${isNew(i) ? `<span class="dot" title="New since your last look"></span>` : ""}<b>${esc(i.s)}</b><span>${ago(i.d)}</span></div>`;
+  const heroIdx = items.findIndex(i => i.img);
+  const hero = heroIdx >= 0 ? items[heroIdx] : null;
+  $("list").innerHTML = (hero ? `<a class="hero" href="${esc(hero.u)}" target="_blank" rel="noopener">${img(hero.img, "")}<div class="cap">${meta(hero)}<div class="t">${esc(hero.t)}</div></div></a>` : "") +
+    items.filter((_, k) => k !== heroIdx).map(i => `<a class="row" href="${esc(i.u)}" target="_blank" rel="noopener">${img(i.img, "thumb")}<div>${meta(i)}<div class="t">${esc(i.t)}</div>${i.x ? `<div class="x">${esc(i.x)}</div>` : ""}</div></a>`).join("");
+  $("foot").textContent = "Updated " + new Date(S.d.updated * 1000).toLocaleTimeString("en-US", {timeZone: TZ, hour: "numeric", minute: "2-digit"}) + " PT · " +
+    [...new Set(items.map(i => i.s))].join(" · ");
+}
+function remember() { if (!S.d) return; for (const t of ["ai", "space"]) { const top = Math.max(0, ...(S.d.topics[t] || []).map(i => i.d)); if (top) store.set("seen_" + t, String(top)); } }
+window.addEventListener("pagehide", remember);
+document.addEventListener("visibilitychange", () => { if (document.hidden) remember(); });
+$("tabs").onclick = e => { const b = e.target.closest("button"); if (b) { S.topic = b.dataset.t; store.set("topic", S.topic); render(); scrollTo(0, 0); } };
+async function load() {
+  try { S.d = await (await fetch("news.json?_=" + Date.now(), {cache: "no-store"})).json(); render(); }
+  catch (e) { $("list").innerHTML = `<div class="msg">News isn't available right now</div>`; }
+}
+load(); setInterval(load, 10 * 60000);
+</script>
+</body>
+</html>

@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>News · Peripherall</title>
+<style>
+@font-face{font-family:"Mont";src:url(data:font/woff2;base64,__FONT__) format("woff2");font-weight:100 900;font-display:block}
+:root{--text:#EBDDDD;--dim:#A39B9B;--faint:#6B6565;--gold:#C8892E;--line:rgba(255,255,255,.07)}
+*{box-sizing:border-box}
+html,body{margin:0;background:transparent;color:var(--text);font-family:"Mont",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+button,input,select{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer;padding:0}
+a{color:inherit;text-decoration:none}
+.top{position:sticky;top:0;z-index:2;padding:6px 4px;display:flex;flex-direction:column;gap:5px;background:rgba(14,14,16,.82);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.head{display:flex;align-items:center;gap:6px}
+h1{margin:0;flex:1;font-weight:300;font-size:11px;letter-spacing:.18em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+h1 span{color:var(--dim)}
+.count{font-size:10px;color:var(--dim);white-space:nowrap}
+.new{display:inline-block;margin-left:4px;padding:0 6px;border-radius:999px;background:rgba(200,137,46,.2);color:#F4CF6B;font-size:9.5px;font-weight:500}
+.icon{width:22px;height:22px;border-radius:7px;border:1px solid rgba(200,137,46,.45);display:grid;place-items:center;color:var(--gold);flex:none}
+.icon:hover{background:rgba(200,137,46,.16)}
+.icon svg{width:12px;height:12px}
+.icon.spin svg{animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.filters{display:flex;flex-wrap:wrap;gap:4px}
+.filters input,.filters select{background:transparent;border:1px solid rgba(255,255,255,.14);border-radius:7px;padding:3px 6px;font-size:10.5px;font-weight:300;outline:none;min-width:0}
+.filters input{flex:1 1 100%}
+.filters select{flex:1 1 0}
+.filters select option{background:#1a1b1e}
+.filters input:focus,.filters select:focus{border-color:rgba(200,137,46,.55)}
+.list{padding:0 4px}
+.card{position:relative;display:block;padding:8px 6px 8px 10px;border-bottom:1px solid var(--line);cursor:pointer}
+.card:hover{background:rgba(255,255,255,.03)}
+.card::before{content:"";position:absolute;left:0;top:9px;bottom:9px;width:2px;border-radius:2px;background:var(--c)}
+.meta{display:flex;flex-wrap:wrap;align-items:center;gap:3px 7px;font-size:9.5px;color:var(--dim);margin-bottom:3px}
+.src{padding:0 6px;border-radius:5px;background:rgba(255,255,255,.07);color:var(--text);font-weight:500;letter-spacing:.03em}
+.cat{color:var(--c);text-transform:uppercase;letter-spacing:.1em;font-size:8.5px;font-weight:500}
+.multi{color:#F4CF6B}
+.dot{width:6px;height:6px;border-radius:50%;background:#F4CF6B;box-shadow:0 0 6px rgba(244,207,107,.7)}
+.title{display:flex;gap:6px;align-items:flex-start;font-size:12.5px;font-weight:500;line-height:1.35}
+.title span{flex:1;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.title a{flex:none;color:var(--faint);padding:1px}
+.title a:hover{color:var(--gold)}
+.title svg{width:11px;height:11px;display:block}
+.sum{margin-top:3px;font-size:10.5px;font-weight:300;color:var(--dim);line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card.open .sum{-webkit-line-clamp:unset}
+.srcs{display:none;margin-top:5px;font-size:10px;color:var(--dim)}
+.card.open .srcs{display:flex;flex-wrap:wrap;gap:3px 10px}
+.srcs a{text-decoration:underline dotted;text-underline-offset:3px}
+.srcs a:hover{color:var(--gold)}
+.more{display:block;margin:10px auto 14px;padding:4px 14px;border-radius:999px;border:1px solid rgba(200,137,46,.45);color:var(--gold);font-size:10px;letter-spacing:.14em;text-transform:uppercase}
+.more:hover{background:rgba(200,137,46,.12)}
+.msg{padding:28px 10px;text-align:center;color:var(--dim);font-size:11px;font-weight:300;line-height:1.6}
+.keyrow{display:flex;gap:6px;justify-content:center;margin-top:8px}
+.keyrow input{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:7px;padding:4px 8px;font-size:11px;outline:none}
+
+html{scrollbar-width:thin;scrollbar-color:rgba(200,137,46,.28) transparent}
+*{scrollbar-width:thin;scrollbar-color:rgba(200,137,46,.28) transparent}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(200,137,46,.28);border-radius:6px}
+::-webkit-scrollbar-thumb:hover{background:rgba(200,137,46,.5)}
+::-webkit-scrollbar-corner{background:transparent}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="head">
+    <h1>News <span>· Peripherall</span></h1>
+    <span class="count" id="count"></span>
+    <a class="icon" href="https://peripherall.com/#/feed" target="_blank" rel="noopener" title="Open Peripherall"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>
+    <button class="icon" id="refresh" title="Refresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></button>
+  </div>
+  <div class="filters">
+    <input type="search" id="q" placeholder="Search titles, summaries…">
+    <select id="category" title="Category">
+      <option value="all">All categories</option><option value="lawsuit">Lawsuit</option><option value="news">News</option>
+      <option value="regulation">Regulation</option><option value="settlement">Settlement</option><option value="tribal-notice">Tribal notice</option>
+    </select>
+    <select id="source" title="Source">
+      <option value="all">All sources</option><option>CFPB</option><option>FTC</option><option>AG</option><option>News</option><option>CourtListener</option><option>Other</option>
+    </select>
+    <select id="sort" title="Sort">
+      <option value="recent">Most recent</option><option value="oldest">Oldest first</option><option value="category">By category</option><option value="source">By source</option>
+    </select>
+  </div>
+</div>
+<div class="list" id="list"><div class="msg">Loading…</div></div>
+
+<script>
+const API = "https://peripherall.com/api/widget";
+const PAGE = 20;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const clean = s => String(s ?? "").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
+const store = {get(k){try{return localStorage.getItem("pf_"+k)}catch(e){return null}}, set(k,v){try{localStorage.setItem("pf_"+k,v)}catch(e){}}};
+const COLORS = {lawsuit: "#E5484D", regulation: "#6C9BF2", news: "#A39B9B", settlement: "#74C69D", "tribal-notice": "#E3A64A", complaint: "#F59B42", docket: "#E0607E", "cra-update": "#A98BF0"};
+const S = {items: [], total: 0, offset: 0, loading: false, seen: +(store.get("seen") || 0), newest: 0};
+
+const params = new URLSearchParams(location.search);
+if (params.get("key")) store.set("key", params.get("key"));
+["category", "source", "sort"].forEach(id => { const v = params.get(id) ?? store.get(id); if (v && [...$(id).options].some(o => (o.value || o.text) === v)) $(id).value = v; });
+
+function ago(t) {
+  const m = Math.max(0, (Date.now() - t) / 60000);
+  if (m < 60) return Math.round(m) + "m ago";
+  const h = m / 60; if (h < 24) return Math.round(h) + "h ago";
+  const d = Math.round(h / 24); if (d < 30) return d + "d ago";
+  return new Date(t).toLocaleDateString("en-US", {timeZone: "America/Los_Angeles", month: "short", day: "numeric", year: "numeric"});
+}
+const stamp = a => Date.parse(a.publishedAt || a.scrapedAt || 0) || 0;
+const scraped = a => Date.parse(a.scrapedAt || a.publishedAt || 0) || 0;
+const LINK = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>`;
+
+function card(a, i) {
+  const c = COLORS[(a.category || "").toLowerCase()] || "#A39B9B";
+  const isNew = S.seen && scraped(a) > S.seen;
+  const srcs = (a.clusterSources || []).filter(s => s && (s.url || s.outlet));
+  return `<div class="card" data-i="${i}" style="--c:${c}">
+    <div class="meta">${isNew ? `<span class="dot" title="New since your last look"></span>` : ""}<span class="src">${esc(a.source)}</span><span class="cat">${esc((a.category || "").replace("-", " "))}</span><span>${stamp(a) ? ago(stamp(a)) : ""}</span>${a.sourceCount > 1 ? `<span class="multi" title="${esc(srcs.map(s => s.outlet).join(", "))}">Reported by ${a.sourceCount} sources</span>` : ""}</div>
+    <div class="title"><span>${esc(clean(a.title))}</span>${a.url ? `<a href="${esc(a.url)}" target="_blank" rel="noopener" title="Open source" data-link>${LINK}</a>` : ""}</div>
+    ${a.summary ? `<div class="sum">${esc(clean(a.summary))}</div>` : ""}
+    ${srcs.length > 1 ? `<div class="srcs">${srcs.map(s => s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener" data-link>${esc(s.outlet || "source")}</a>` : `<span>${esc(s.outlet)}</span>`).join("")}</div>` : ""}
+  </div>`;
+}
+function render() {
+  const more = S.items.length < S.total;
+  $("list").innerHTML = S.items.length ? S.items.map(card).join("") + (more ? `<button class="more" id="more">Load more</button>` : "")
+    : `<div class="msg">${S.loading ? "Loading…" : "No items match these filters."}</div>`;
+  if (more) $("more").onclick = () => load(false);
+}
+$("list").addEventListener("click", e => {
+  if (e.target.closest("[data-link]")) return;      // links open their own tab
+  const c = e.target.closest(".card"); if (c) c.classList.toggle("open");
+});
+
+function needKey(msg) {
+  $("list").innerHTML = `<div class="msg">${esc(msg)}<div class="keyrow"><input id="keyIn" type="password" placeholder="Widget key"><button class="more" style="margin:0" id="keySave">Save</button></div></div>`;
+  $("keySave").onclick = () => { const v = $("keyIn").value.trim(); if (v) { store.set("key", v); load(true); } };
+}
+
+let ctl;
+async function load(reset) {
+  const key = store.get("key");
+  if (!key) return needKey("Enter your Peripherall widget key to load the feed.");
+  if (reset) { S.offset = 0; S.items = []; }
+  ctl && ctl.abort(); ctl = new AbortController();
+  S.loading = true; $("refresh").classList.add("spin"); if (reset) render();
+  const q = new URLSearchParams({cluster: "1", limit: PAGE, offset: S.offset});
+  const search = $("q").value.trim(); if (search) q.set("search", search);
+  if ($("category").value !== "all") q.set("category", $("category").value);
+  if ($("source").value !== "all") q.set("source", $("source").value);
+  if ($("sort").value !== "recent") q.set("sort", $("sort").value);
+  try {
+    const r = await fetch(`${API}/feed?${q}`, {headers: {"x-widget-key": key}, signal: ctl.signal});
+    if (r.status === 401) { try { localStorage.removeItem("pf_key"); } catch (_) {} return needKey("That widget key didn't work. Enter it again."); }
+    if (!r.ok) throw new Error(r.status);
+    const d = await r.json();
+    S.items = reset ? d.items : S.items.concat(d.items);
+    S.total = d.total || S.items.length; S.offset = S.items.length;
+    S.newest = Math.max(S.newest, ...S.items.map(scraped));
+    S.loading = false; render(); counts();
+  } catch (e) {
+    if (e.name === "AbortError") return;
+    S.loading = false;
+    $("list").innerHTML = `<div class="msg">Peripherall isn't reachable right now.</div>`;
+  } finally { $("refresh").classList.remove("spin"); }
+}
+async function counts() {
+  try {
+    const d = await (await fetch(`${API}/stats`, {headers: {"x-widget-key": store.get("key")}})).json();
+    $("count").innerHTML = `${S.total.toLocaleString()} items${d.newToday ? `<span class="new">${d.newToday} new today</span>` : ""}`;
+  } catch (e) { $("count").textContent = `${S.total.toLocaleString()} items`; }
+}
+// "new since your last look": dots mark items newer than what was on screen last time
+window.addEventListener("pagehide", () => { if (S.newest) store.set("seen", String(S.newest)); });
+document.addEventListener("visibilitychange", () => { if (document.hidden && S.newest) store.set("seen", String(S.newest)); });
+
+let t;
+$("q").addEventListener("input", () => { clearTimeout(t); t = setTimeout(() => load(true), 300); });
+["category", "source", "sort"].forEach(id => $(id).addEventListener("change", () => { store.set(id, $(id).value); load(true); }));
+$("refresh").onclick = () => load(true);
+load(true);
+setInterval(() => { if (!document.hidden && S.offset <= PAGE && !$("q").value) load(true); }, 5 * 60000);
+</script>
+</body>
+</html>

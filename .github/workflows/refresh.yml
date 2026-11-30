@@ -40,6 +40,9 @@ jobs:
       - name: Fetch weather
         run: python3 weather.py site/weather.json || echo "weather skipped"
 
+      - name: Fetch news
+        run: python3 news.py site/news.json || echo "news skipped"
+
       - uses: actions/configure-pages@v5
 
       - uses: actions/upload-pages-artifact@v3

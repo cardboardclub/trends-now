@@ -39,6 +39,14 @@ h1{margin:0;flex:1;font-weight:300;font-size:11px;letter-spacing:.18em;text-tran
 .detail{min-height:30px;font-size:10.5px;font-weight:300;color:var(--dim);line-height:1.45;padding:0 2px}
 .detail b{color:var(--text);font-weight:500}
 .foot{font-size:9.5px;color:var(--faint);font-weight:300;padding:0 2px}
+
+html{scrollbar-width:thin;scrollbar-color:rgba(200,137,46,.28) transparent}
+*{scrollbar-width:thin;scrollbar-color:rgba(200,137,46,.28) transparent}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(200,137,46,.28);border-radius:6px}
+::-webkit-scrollbar-thumb:hover{background:rgba(200,137,46,.5)}
+::-webkit-scrollbar-corner{background:transparent}
 </style>
 </head>
 <body>
@@ -102,7 +110,7 @@ function monotone(p) {
 class Marquee {
   constructor(el, kind) {
     this.el = el; this.kind = kind; this.track = el.querySelector(".track");
-    this.offset = 0; this.speed = 32; this.paused = false; this.target = null; this.setW = 1; this.items = [];
+    this.offset = 0; this.speed = 58; this.paused = false; this.target = null; this.setW = 1; this.items = [];
     el.addEventListener("pointerenter", () => { this.paused = true; });
     el.addEventListener("pointerleave", () => { if (!this.drag) { this.paused = false; this.select(null); } });
     el.addEventListener("pointerdown", e => { this.drag = {x: e.clientX, o: this.offset, moved: 0}; el.setPointerCapture(e.pointerId); el.classList.add("drag"); });

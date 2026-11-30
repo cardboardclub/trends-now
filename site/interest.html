@@ -48,6 +48,19 @@ svg.chart{display:block;width:100%;height:100%;overflow:visible}
 @keyframes pulse{50%{opacity:.3}}
 .up{color:#74C69D}.dn{color:#FF8A6B}.flat{color:var(--dim)}
 .chg{font-weight:500}
+/* change bars */
+.bars{position:relative;flex:1;min-height:240px}
+.zero{position:absolute;left:0;right:0;height:1px;background:rgba(235,221,221,.35);transition:top .5s ease}
+.gridl{position:absolute;left:0;right:0;height:1px;background:rgba(255,255,255,.05);transition:top .5s ease}
+.gridl span{position:absolute;left:0;top:-12px;font-size:8.5px;color:var(--faint)}
+.col{position:absolute;top:0;bottom:0;transition:left .55s cubic-bezier(.3,.8,.3,1),width .3s;cursor:pointer}
+.bar{position:absolute;left:18%;right:18%;border-radius:3px;transition:top .55s cubic-bezier(.3,.8,.3,1),height .55s cubic-bezier(.3,.8,.3,1),background .3s,opacity .2s}
+.bar.low{background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.18) 0 3px,transparent 3px 6px)!important;opacity:.55}
+.val{position:absolute;left:-6px;right:-6px;text-align:center;font-size:9px;font-weight:500;transition:top .55s cubic-bezier(.3,.8,.3,1);white-space:nowrap}
+.lab{position:absolute;left:50%;transform-origin:0 0;transform:rotate(64deg);font-size:9.5px;font-weight:300;white-space:nowrap;color:var(--text);max-width:118px;overflow:hidden;text-overflow:ellipsis}
+.lab i{display:inline-block;width:6px;height:6px;border-radius:2px;margin-right:4px;vertical-align:middle}
+.col.fade .bar,.col.fade .val,.col.fade .lab{opacity:.18}
+.col.hot .bar{box-shadow:0 0 0 1.5px var(--text)}
 /* related searches */
 .rterms{flex:none;display:flex;flex-wrap:wrap;gap:4px}
 .chip{display:inline-flex;align-items:center;gap:5px;padding:2px 7px;border-radius:999px;border:1px solid var(--line);font-size:10px;font-weight:300}
@@ -89,6 +102,14 @@ td i{display:inline-block;width:9px;height:3px;border-radius:2px;margin-right:6p
 .status{font-size:10px;color:var(--dim);min-height:14px}
 .status.err{color:#FF8A6B}
 .empty{flex:1;display:grid;place-items:center;color:var(--dim);font-size:11px;font-weight:300;letter-spacing:.06em;text-align:center}
+
+html{scrollbar-width:thin;scrollbar-color:rgba(200,137,46,.28) transparent}
+*{scrollbar-width:thin;scrollbar-color:rgba(200,137,46,.28) transparent}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(200,137,46,.28);border-radius:6px}
+::-webkit-scrollbar-thumb:hover{background:rgba(200,137,46,.5)}
+::-webkit-scrollbar-corner{background:transparent}
 </style>
 </head>
 <body>
@@ -101,7 +122,8 @@ td i{display:inline-block;width:9px;height:3px;border-radius:2px;margin-right:6p
   </div>
   <div class="ctrls">
     <div class="seg" id="cats"></div>
-    <div class="seg" id="ranges"><button data-r="3m">3M</button><button data-r="12m">12M</button><button data-r="5y">5Y</button></div>
+    <div class="seg" id="ranges"><button data-r="1d">Today</button><button data-r="3d">3 days</button><button data-r="7d">7 days</button><button data-r="30d">30 days</button></div>
+    <button class="icon" id="bSort" title="Order: by group / biggest movers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 20V10M12 20V4M18 20v-7"/></svg></button>
   </div>
   <div class="face" id="face"><div class="empty">Loading…</div></div>
   <div class="foot"><span id="stamp"></span><span id="unit"></span></div>
@@ -112,9 +134,13 @@ const API = "https://pflzdnnwurmazwfnxsnc.supabase.co/functions/v1/trends-config
 const TZ = "America/Los_Angeles";
 const HUES = [42, 8, 172, 265, 205, 330];
 const shade = (gi, k, n) => `hsl(${HUES[gi % HUES.length] + (k % 2 ? 7 : -7) * (k % 3 ? 1 : 0)} 72% ${n > 1 ? 74 - k / (n - 1) * 26 : 64}%)`;
-const WINDOW = {"3m": [14, "14-day change"], "12m": [4, "4-wk change"], "5y": [13, "13-wk change"]};
-const RANGE_TF = {"3m": "today 3-m", "12m": "today 12-m", "5y": "today 5-y"};
-const S = {data: null, config: null, refresh: null, cat: null, range: "12m", mode: "chart", iso: null, group: null, rterm: null, rmode: "rising", status: "", statusErr: false};
+// window -> [data range, points per window, label, comparison wording, Google Trends timeframe]
+const WIN = {
+  "1d": ["7d", 24, "Today", "last 24 hrs vs the 24 before", "now 7-d"],
+  "3d": ["7d", 72, "3 days", "last 3 days vs the 3 before", "now 7-d"],
+  "7d": ["3m", 7, "7 days", "last 7 days vs the 7 before", "today 1-m"],
+  "30d": ["3m", 30, "30 days", "last 30 days vs the 30 before", "today 3-m"]};
+const S = {data: null, config: null, refresh: null, cat: null, win: "1d", sort: "group", mode: "chart", iso: null, group: null, rterm: null, rmode: "rising", status: "", statusErr: false};
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const explore = (q, tf) => `https://trends.google.com/trends/explore?q=${encodeURIComponent(q)}&geo=US&date=${encodeURIComponent(tf)}`;
@@ -126,123 +152,101 @@ const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
 const DC = () => S.data.categories.find(c => c.key === S.cat) || S.data.categories[0];     // fetched data
 const CC = () => (S.config && S.config.categories.find(c => c.key === DC().key)) || null;  // live config
 const groups = () => (CC() || DC()).groups;
-const R = () => DC().ranges[S.range];
+const R = (w = S.win) => DC().ranges[WIN[w][0]];
+const hasWin = w => !!(DC().ranges[WIN[w][0]] && DC().ranges[WIN[w][0]].dates.length >= WIN[w][1] * 2);
 let META = {};
 function prepMeta() {
   META = {};
   Object.entries(groups()).forEach(([g, ts], gi) => ts.forEach((t, k) => { META[t] = {group: g, gi, color: shade(gi, k, ts.length)}; }));
 }
 // terms that are configured AND have data, ordered by group then size
-const terms = () => Object.values(groups()).flat().filter(t => R() && R().series[t])
-  .sort((a, b) => (META[a].gi - META[b].gi) || (avg(R().series[b]) - avg(R().series[a])));
-const pending = () => Object.values(groups()).flat().filter(t => !(R() && R().series[t]));
-function change(vals) {
-  const w = WINDOW[S.range][0];
-  if (vals.length < 2 * w) return null;
-  const now = avg(vals.slice(-w)), before = avg(vals.slice(-2 * w, -w));
-  return before ? (now - before) / before * 100 : null;
+const anyR = t => Object.values(DC().ranges).find(r => r.series[t]);
+const size = t => { const r = DC().ranges["3m"] || anyR(t); return r && r.series[t] ? avg(r.series[t]) : 0; };
+const terms = () => Object.values(groups()).flat().filter(t => anyR(t))
+  .sort((a, b) => (META[a].gi - META[b].gi) || (size(b) - size(a)));
+const pending = () => Object.values(groups()).flat().filter(t => !anyR(t));
+// change: average over the window vs the equal window just before it
+function stats(t, w = S.win) {
+  const r = R(w), n = WIN[w][1];
+  if (!r || !r.series[t] || r.series[t].length < 2 * n) return null;
+  const v = r.series[t], now = avg(v.slice(-n)), before = avg(v.slice(-2 * n, -n));
+  return {now, before, c: before ? (now - before) / before * 100 : now ? Infinity : 0, low: Math.max(now, before) < 1};
 }
-const chgHTML = c => c == null ? `<span class="chg flat">–</span>` :
-  `<span class="chg ${c > 2 ? "up" : c < -2 ? "dn" : "flat"}">${c > 0 ? "▲" : c < 0 ? "▼" : ""}${Math.abs(c).toFixed(0)}%</span>`;
+const change = (t, w) => { const s = stats(t, w); return s ? s.c : null; };
+const pctTxt = c => c === Infinity ? "new" : `${c > 0 ? "▲" : c < 0 ? "▼" : ""}${Math.abs(c).toFixed(0)}%`;
+const chgHTML = c => c == null ? `<span class="chg flat">–</span>` : `<span class="chg ${c > 2 ? "up" : c < -2 ? "dn" : "flat"}">${pctTxt(c)}</span>`;
 const isOn = t => S.iso ? S.iso === t : S.group ? META[t].group === S.group : true;
 
-// ---------- monotone cubic (Fritsch–Carlson) ----------
-function monotonePath(p) {
-  const n = p.length; if (n < 2) return "";
-  const dx = [], m = [], t = [];
-  for (let i = 0; i < n - 1; i++) { dx[i] = p[i+1][0] - p[i][0]; m[i] = (p[i+1][1] - p[i][1]) / dx[i]; }
-  t[0] = m[0]; t[n-1] = m[n-2];
-  for (let i = 1; i < n - 1; i++) t[i] = m[i-1] * m[i] <= 0 ? 0 : (m[i-1] + m[i]) / 2;
-  for (let i = 0; i < n - 1; i++) {
-    if (m[i] === 0) { t[i] = t[i+1] = 0; continue; }
-    const a = t[i] / m[i], b = t[i+1] / m[i], h = a * a + b * b;
-    if (h > 9) { const k = 3 / Math.sqrt(h); t[i] = k * a * m[i]; t[i+1] = k * b * m[i]; }
-  }
-  let d = `M${p[0][0].toFixed(1)},${p[0][1].toFixed(1)}`;
-  for (let i = 0; i < n - 1; i++) { const c = dx[i] / 3;
-    d += `C${(p[i][0]+c).toFixed(1)},${(p[i][1]+t[i]*c).toFixed(1)} ${(p[i+1][0]-c).toFixed(1)},${(p[i+1][1]-t[i+1]*c).toFixed(1)} ${p[i+1][0].toFixed(1)},${p[i+1][1].toFixed(1)}`; }
-  return d;
-}
-
-// ---------- chart ----------
+// ---------- change bars ----------
 function viewChart() {
   const ts = terms(), gs = [...new Set(ts.map(t => META[t].group))];
-  $("face").innerHTML = `<div class="readout" id="readout"></div>
-    <div class="plot" id="plot"><svg class="chart" id="svg"></svg><div class="tip" id="tip"></div></div>
+  $("face").innerHTML = `<div class="readout" id="readout"></div><div class="bars" id="bars"></div>
     ${gs.length > 1 ? `<div class="groups" id="groups">${gs.map(g => `<button data-g="${esc(g)}" title="${esc(g)}" style="flex:${ts.filter(t => META[t].group === g).length};background:${shade(META[ts.find(t => META[t].group === g)].gi, 0, 3)}">${esc(g)}</button>`).join("")}</div>` : ""}`;
-  if ($("groups")) $("groups").onclick = e => { const b = e.target.closest("button"); if (b) { S.group = S.group === b.dataset.g ? null : b.dataset.g; S.iso = null; draw(); } };
-  draw();
+  if ($("groups")) $("groups").onclick = e => { const b = e.target.closest("button"); if (b) { S.group = S.group === b.dataset.g ? null : b.dataset.g; S.iso = null; drawBars(); } };
+  $("bars").onclick = e => { const c = e.target.closest(".col"); S.iso = c && c.dataset.t !== S.iso ? c.dataset.t : null; S.group = null; drawBars(); };
+  $("bars").onpointerover = e => { const c = e.target.closest(".col"); readout(c ? c.dataset.t : null); };
+  $("bars").onpointerleave = () => readout();
+  COLS = {};
+  drawBars();
 }
-
-let G = null;
-function draw() {
-  const box = $("plot").getBoundingClientRect(), W = box.width, H = box.height;
-  if (!W || !H) return;
-  const r = R(), ts = terms(), n = r.dates.length;
-  if (!ts.length) { $("plot").innerHTML = `<div class="empty">No data yet for these terms</div>`; return; }
-  const mL = 34, mR = 4, mT = 6, mB = 34, iw = W - mL - mR, ih = H - mT - mB;
-  const all = ts.flatMap(t => r.series[t]).sort((a, b) => a - b);
-  const p75 = all[Math.floor(all.length * .75)] || 0, top = Math.max(1, ...all);
-  const knee = (top >= 70 && p75 <= 30) ? Math.max(10, Math.ceil(p75 / 5) * 5 + 5) : null;
-  const y = v => !knee ? mT + ih - v / top * ih : v <= knee ? mT + ih - v / knee * ih * .6 : mT + ih * .4 - (v - knee) / (top - knee) * ih * .4;
-  const x = i => mL + i * iw / (n - 1);
-  const upper = [50, 75, 100].filter(v => v > (knee || 0) + 8 && v <= top);
-  const ticks = knee ? [0, 1, 2, 3, 4, 5].map(i => +(knee * i / 5).toFixed(1)).filter((v, i) => ih > 220 || i % 2 === 0 || i === 5).concat(upper) : [0, 25, 50, 75, 100];
-  const vl = []; let prev = null;
-  r.dates.forEach((d, i) => { const k = S.range === "5y" ? fmtDate(d, {year: "numeric"}) : fmtDate(d, {year: "numeric", month: "numeric"}); if (prev !== null && k !== prev) vl.push(i); prev = k; });
-  const step = Math.max(1, Math.ceil(vl.length / Math.max(2, Math.floor(iw / 52))));
-  let g = `<rect x="${mL}" y="${mT}" width="${iw}" height="${ih}" fill="none" stroke="rgba(255,255,255,.09)"/>`;
-  ticks.forEach(v => { g += `<line x1="${mL}" x2="${mL+iw}" y1="${y(v)}" y2="${y(v)}" stroke="rgba(255,255,255,${v === knee ? .12 : .055})"/><text class="tick" x="${mL-5}" y="${y(v)+3.5}" text-anchor="end">${v}</text>`; });
-  vl.forEach((i, k) => {
-    g += `<line x1="${x(i)}" x2="${x(i)}" y1="${mT}" y2="${mT+ih}" stroke="rgba(255,255,255,.05)"/>`;
-    if (k % step === 0) g += `<text class="tick" x="${x(i)}" y="${mT+ih+13}" text-anchor="middle">${S.range === "5y" ? fmtDate(r.dates[i], {year: "numeric"}) : fmtDate(r.dates[i], {month: "short"})}</text>`;
+let COLS = {};
+const nice = v => [10, 15, 20, 25, 30, 40, 50, 75, 100, 150, 200, 300, 500].find(x => x >= v) || 1000;
+function drawBars() {
+  const box = $("bars"); if (!box) return;
+  if (!hasWin(S.win)) { box.innerHTML = `<div class="empty">This window fills in after the next data update</div>`; COLS = {}; return; }
+  const W = box.clientWidth - 34, H = box.clientHeight, labH = 92, top = 14, plotH = Math.max(80, H - labH - top);
+  const rows = terms().map(t => ({t, s: stats(t)})).filter(r => r.s);
+  if (S.sort === "movers") rows.sort((a, b) => (b.s.c === Infinity ? 1e9 : b.s.c) - (a.s.c === Infinity ? 1e9 : a.s.c));
+  const finite = rows.map(r => r.s.c).filter(c => isFinite(c));
+  const up = nice(Math.max(5, ...finite.filter(c => c > 0))), dn = nice(Math.max(5, ...finite.filter(c => c < 0).map(Math.abs)));
+  const cap = Math.max(up, dn) > 300 ? 300 : null;   // one runaway term shouldn't flatten the rest
+  const U = cap ? Math.min(up, cap) : up, D = cap ? Math.min(dn, cap) : dn;
+  const upH = plotH * Math.max(.25, Math.min(.75, U / (U + D))), y0 = top + upH, dnH = plotH - upH;
+  const colW = W / Math.max(1, rows.length);
+  // grid: zero line plus one step each way
+  let grid = box.querySelector(".zero");
+  if (!grid) { box.innerHTML = `<div class="gridl" id="gU"><span></span></div><div class="gridl" id="gD"><span></span></div><div class="zero"></div>`; COLS = {}; grid = box.querySelector(".zero"); }
+  grid.style.top = y0 + "px";
+  $("gU").style.top = top + "px"; $("gU").firstChild.textContent = "+" + U + "%";
+  $("gD").style.top = (y0 + dnH) + "px"; $("gD").firstChild.textContent = "−" + D + "%";
+  const keep = new Set();
+  rows.forEach((r, i) => {
+    keep.add(r.t);
+    let el = COLS[r.t];
+    if (!el) {
+      el = document.createElement("div"); el.className = "col"; el.dataset.t = r.t;
+      el.innerHTML = `<div class="bar"></div><div class="val"></div><div class="lab"><i></i><span></span></div>`;
+      el.style.left = (i * colW) + "px"; el.querySelector(".bar").style.top = y0 + "px"; el.querySelector(".bar").style.height = "0px";
+      box.appendChild(el); COLS[r.t] = el;
+    }
+    const c = r.s.c, cc = c === Infinity ? U : Math.max(-D, Math.min(U, c));
+    const h = cc >= 0 ? cc / U * upH : -cc / D * dnH;
+    const bar = el.querySelector(".bar"), val = el.querySelector(".val"), lab = el.querySelector(".lab");
+    el.style.left = (i * colW) + "px"; el.style.width = colW + "px";
+    bar.style.top = (cc >= 0 ? y0 - h : y0) + "px"; bar.style.height = Math.max(1.5, h) + "px";
+    const pos = c > 0.5, neg = c < -0.5;
+    bar.style.background = pos ? `rgba(116,198,157,${.45 + Math.min(.5, Math.abs(cc) / U * .5)})` : neg ? `rgba(255,138,107,${.45 + Math.min(.5, Math.abs(cc) / D * .5)})` : "rgba(163,155,155,.6)";
+    bar.classList.toggle("low", r.s.low);
+    val.textContent = pctTxt(c) + ((c > U || c < -D) && isFinite(c) ? "" : "");
+    val.className = "val " + (pos ? "up" : neg ? "dn" : "flat");
+    val.style.top = (cc >= 0 ? y0 - h - 12 : y0 + h + 2) + "px";
+    val.style.fontSize = colW < 26 ? "7.5px" : "9px";
+    lab.style.top = (top + plotH + 6) + "px";
+    lab.querySelector("i").style.background = META[r.t].color;
+    lab.querySelector("span").textContent = r.t;
+    el.classList.toggle("hot", S.iso === r.t);
+    el.classList.toggle("fade", !isOn(r.t));
   });
-  g += `<text class="atitle" id="xt" x="${mL}" y="${H-3}">${S.range === "3m" ? "Day" : "Week"}</text><text class="atitle" id="yt" transform="translate(10,${mT+ih}) rotate(-90)">Search interest</text>`;
-  if (S.iso) {
-    const a = avg(r.series[S.iso]);
-    g += `<line x1="${mL}" x2="${mL+iw}" y1="${y(a)}" y2="${y(a)}" stroke="${META[S.iso].color}" stroke-width="2.5" stroke-dasharray="8 6" opacity=".9"/>`;
-  }
-  ts.forEach(t => { g += `<path class="data${S.iso === t || (S.group && META[t].group === S.group) ? " hot" : ""}${isOn(t) ? "" : " fade"}" d="${monotonePath(r.series[t].map((v, i) => [x(i), y(v)]))}" stroke="${META[t].color}"/>`; });
-  g += `<g id="hover" style="display:none"><line id="guide" y1="${mT}" y2="${mT+ih}" stroke="rgba(235,221,221,.35)"/><g id="marks"></g></g><rect id="hit" x="${mL}" y="${mT}" width="${iw}" height="${ih}" fill="transparent"/>`;
-  const svg = $("svg"); svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.innerHTML = g;
-  const xt = $("xt").getBBox(), yt = $("yt").getBBox();
-  svg.insertAdjacentHTML("beforeend", `<text class="atitle" x="${xt.x + xt.width + 4}" y="${H-3}">→</text><text class="atitle" transform="translate(10,${mT + ih - yt.width - 5}) rotate(-90)">→</text>`);
-  G = {x, y, mL, iw, mT, ih, n, W};
-  $("hit").addEventListener("pointermove", hover);
-  $("hit").addEventListener("pointerleave", () => { $("hover").style.display = "none"; $("tip").style.display = "none"; readout(); });
-  $("hit").addEventListener("click", pick);
+  Object.keys(COLS).forEach(t => { if (!keep.has(t)) { COLS[t].remove(); delete COLS[t]; } });
   document.querySelectorAll("#groups button").forEach(b => b.classList.toggle("fade", (S.group && S.group !== b.dataset.g) || (S.iso && META[S.iso].group !== b.dataset.g)));
   readout();
 }
-
-const idxAt = e => { const b = $("svg").getBoundingClientRect(), px = (e.clientX - b.left) * (G.W / b.width); return Math.max(0, Math.min(G.n - 1, Math.round((px - G.mL) / G.iw * (G.n - 1)))); };
-function pick(e) {  // tap a line to isolate it; tap empty space to clear
-  const i = idxAt(e), b = $("svg").getBoundingClientRect(), py = (e.clientY - b.top) * (G.W / b.width);
-  let best = null, dist = 14;
-  terms().filter(isOn).forEach(t => { const d = Math.abs(G.y(R().series[t][i]) - py); if (d < dist) { dist = d; best = t; } });
-  S.iso = best && best !== S.iso ? best : null; S.group = null; draw();
-}
-function readout(t, i) {
+function readout(t) {
+  const el = $("readout"); if (!el) return;
   t = t || S.iso;
-  if (!t) { $("readout").innerHTML = S.group ? `<b>${esc(S.group)}</b> · tap a line to isolate it` : `Tap a line to isolate it · tap a group below`; return; }
-  const v = R().series[t];
-  $("readout").innerHTML = `<i style="background:${META[t].color}"></i><b>${esc(t)}</b>${i != null ? v[i].toFixed(1) : "latest " + v[v.length - 1].toFixed(1)} · avg ${avg(v).toFixed(1)} · ${chgHTML(change(v))} ${WINDOW[S.range][1]}`;
-}
-function hover(e) {
-  const i = idxAt(e), r = R(), {x, mT, W} = G;
-  const ts = terms().filter(isOn).sort((a, b) => r.series[b][i] - r.series[a][i]);
-  $("hover").style.display = "";
-  $("guide").setAttribute("x1", x(i)); $("guide").setAttribute("x2", x(i));
-  $("marks").innerHTML = ts.map(t => `<circle cx="${x(i)}" cy="${G.y(r.series[t][i])}" r="3.2" fill="${META[t].color}" stroke="#0A0B0D" stroke-width="1.1"/>`).join("");
-  const label = S.range === "3m" ? fmtDate(r.dates[i], {month: "short", day: "numeric", year: "numeric"}) : "Week of " + fmtDate(r.dates[i], {month: "short", day: "numeric", year: "numeric"});
-  const shown = ts.slice(0, 12);
-  const tip = $("tip");
-  tip.innerHTML = `<b>${label}</b>` + shown.map(t => `<div class="r"><i style="background:${META[t].color}"></i><span>${esc(t)}</span>${r.series[t][i].toFixed(1)}</div>`).join("") + (ts.length > 12 ? `<div class="r" style="color:var(--dim)">+ ${ts.length - 12} more</div>` : "");
-  tip.style.display = "block";
-  const box = $("svg").getBoundingClientRect(), sx = x(i) * box.width / W, pw = $("plot").clientWidth;
-  tip.style.left = (sx + 10 + tip.offsetWidth > pw ? Math.max(0, sx - tip.offsetWidth - 10) : sx + 10) + "px";
-  tip.style.top = (mT + 2) + "px";
-  if (S.iso) readout(S.iso, i);
+  const s = t && stats(t);
+  if (!s) { el.innerHTML = S.group ? `<b>${esc(S.group)}</b> · ${esc(WIN[S.win][3])}` : `${esc(WIN[S.win][3])} · tap a bar for detail`; return; }
+  el.innerHTML = `<i style="background:${META[t].color}"></i><b>${esc(t)}</b>${chgHTML(s.c)} · interest ${s.now.toFixed(1)} (was ${s.before.toFixed(1)})${s.low ? " · low volume" : ""}`;
 }
 
 // ---------- related searches ----------
@@ -266,9 +270,10 @@ function viewRelated() {
 
 // ---------- table ----------
 function viewTable() {
-  const r = R(), rows = terms().map(t => ({t, a: avg(r.series[t]), last: r.series[t][r.series[t].length - 1], c: change(r.series[t])})).sort((a, b) => b.a - a.a);
-  $("face").innerHTML = `<div class="tablewrap"><table><thead><tr><th>Term</th><th>Avg</th><th>Latest</th><th>${WINDOW[S.range][1]}</th></tr></thead><tbody>${rows.map(o =>
-    `<tr><td title="${esc(o.t)}"><i style="background:${META[o.t].color}"></i><a href="${explore(o.t, RANGE_TF[S.range])}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none">${esc(o.t)}</a></td><td>${o.a.toFixed(1)}</td><td>${o.last.toFixed(1)}</td><td>${chgHTML(o.c)}</td></tr>`).join("")}</tbody></table></div>`;
+  const ws = Object.keys(WIN).filter(hasWin);
+  const rows = terms().map(t => ({t, sz: size(t), c: Object.fromEntries(ws.map(w => [w, change(t, w)]))})).sort((a, b) => b.sz - a.sz);
+  $("face").innerHTML = `<div class="tablewrap"><table><thead><tr><th>Term</th>${ws.map(w => `<th>${WIN[w][2]}</th>`).join("")}</tr></thead><tbody>${rows.map(o =>
+    `<tr><td title="${esc(o.t)}"><i style="background:${META[o.t].color}"></i><a href="${explore(o.t, WIN[S.win][4])}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none">${esc(o.t)}</a></td>${ws.map(w => `<td>${chgHTML(o.c[w])}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
 }
 
 // ---------- editor ----------
@@ -326,17 +331,22 @@ function setStatus(msg, err) { S.status = msg; S.statusErr = !!err; const el = $
 // ---------- shell ----------
 function render() {
   if (!S.data) return;
-  if (!DC().ranges[S.range]) S.range = Object.keys(DC().ranges)[0];
+  if (!hasWin(S.win)) S.win = Object.keys(WIN).find(hasWin) || S.win;
   prepMeta();
   $("cats").innerHTML = S.data.categories.map(c => `<button data-c="${esc(c.key)}" class="${c.key === DC().key ? "on" : ""}">${esc(c.label)}</button>`).join("");
   $("cats").style.display = S.data.categories.length > 1 ? "" : "none";
-  document.querySelectorAll("#ranges button").forEach(b => { b.classList.toggle("on", b.dataset.r === S.range); b.disabled = !DC().ranges[b.dataset.r]; b.style.opacity = DC().ranges[b.dataset.r] ? "" : .35; });
-  $("ranges").style.display = S.mode === "related" || S.mode === "edit" ? "none" : "";
+  document.querySelectorAll("#ranges button").forEach(b => { b.classList.toggle("on", b.dataset.r === S.win); b.disabled = !hasWin(b.dataset.r); b.style.opacity = hasWin(b.dataset.r) ? "" : .35; });
+  $("ranges").style.display = S.mode === "related" || S.mode === "edit" || S.mode === "table" ? "none" : "";
+  $("bSort").style.display = S.mode === "chart" ? "" : "none";
+  $("bSort").classList.toggle("on", S.sort === "movers");
   ["bRel", "bFlip", "bEdit"].forEach(id => $(id).classList.toggle("on", S.mode === {bRel: "related", bFlip: "table", bEdit: "edit"}[id]));
   $("vname").textContent = {chart: "· US", table: "· Table", related: "· Related, 90 days", edit: "· Tracked terms"}[S.mode];
   const busy = S.refresh && (S.refresh.status === "queued" || S.refresh.status === "in_progress");
   $("stamp").innerHTML = `<span class="dot${busy ? " busy" : ""}"></span>${busy ? "Updating… · " : ""}Updated ${new Date(DC().updated * 1000).toLocaleString("en-US", {timeZone: TZ, month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit"})} PT`;
-  $("unit").textContent = S.mode === "related" ? (S.rmode === "rising" ? "Growth vs prior period · Breakout = 5,000%+" : "100 = most searched related term") : S.mode === "edit" ? "" : "100 = highest point in range";
+  $("unit").textContent = S.mode === "related" ? (S.rmode === "rising" ? "Growth vs prior period · Breakout = 5,000%+" : "100 = most searched related term") : S.mode === "edit" ? "" : S.mode === "table" ? "Change vs the equal period before" : "Striped = low volume";
+  // staying on the bars for the same category: animate the existing bars instead of rebuilding them
+  if (S.mode === "chart" && $("bars") && S.drawnCat === DC().key) { drawBars(); return; }
+  S.drawnCat = S.mode === "chart" ? DC().key : null;
   ({chart: viewChart, table: viewTable, related: viewRelated, edit: viewEdit})[S.mode]();
 }
 
@@ -366,21 +376,23 @@ async function start() {
   try { await loadData(); } catch (e) { $("face").innerHTML = `<div class="empty">Search interest data isn't available yet</div>`; return; }
   render();
   await loadConfig();
-  render();
+  S.drawnCat = null; render();
   const busy = S.refresh && (S.refresh.status === "queued" || S.refresh.status === "in_progress");
   if (busy || pending().length) poll();
 }
 
 const q = new URLSearchParams(location.search);
-S.range = q.get("range") || store.get("range") || "12m";
+S.win = WIN[q.get("window")] ? q.get("window") : (WIN[store.get("win")] ? store.get("win") : "1d");
+S.sort = store.get("sort") === "movers" ? "movers" : "group";
 S.cat = q.get("cat") || store.get("cat");
 S.mode = q.get("view") === "rising" ? "related" : "chart";
 $("cats").onclick = e => { const b = e.target.closest("button"); if (b) { S.cat = b.dataset.c; store.set("cat", S.cat); S.iso = S.group = S.rterm = null; render(); } };
-$("ranges").onclick = e => { const b = e.target.closest("button"); if (b && !b.disabled) { S.range = b.dataset.r; store.set("range", S.range); render(); } };
+$("ranges").onclick = e => { const b = e.target.closest("button"); if (b && !b.disabled) { S.win = b.dataset.r; store.set("win", S.win); render(); } };
+$("bSort").onclick = () => { S.sort = S.sort === "movers" ? "group" : "movers"; store.set("sort", S.sort); render(); };
 const toggle = m => () => { S.mode = S.mode === m ? "chart" : m; S.status = ""; render(); };
 $("bRel").onclick = toggle("related"); $("bFlip").onclick = toggle("table"); $("bEdit").onclick = toggle("edit");
-document.addEventListener("keydown", e => { if (e.key === "Escape" && (S.iso || S.group)) { S.iso = S.group = null; draw(); } });
-let rt; new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(() => { if (S.data && S.mode === "chart") draw(); }, 80); }).observe(document.body);
+document.addEventListener("keydown", e => { if (e.key === "Escape" && (S.iso || S.group)) { S.iso = S.group = null; drawBars(); } });
+let rt; new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(() => { if (S.data && S.mode === "chart") drawBars(); }, 80); }).observe(document.body);
 start();
 setInterval(() => loadData().then(() => S.mode !== "edit" && render()).catch(() => {}), 60 * 60 * 1000);
 </script>

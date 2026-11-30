@@ -29,3 +29,7 @@ Edits go through the Supabase edge function `trends-config` (source in `supabase
 ## Weather widget
 - Page: https://cardboardclub.github.io/trends-now/weather.html
 - `weather.py` builds `site/weather.json`: a 7-day Open-Meteo forecast on a 2° grid (refreshed every 3 hours), detected storm systems, and active National Weather Service warnings (every 15 minutes).
+
+## News widgets
+- AI & Space: https://cardboardclub.github.io/trends-now/news.html (`?topic=ai` or `?topic=space`) — `news.py` pulls publisher RSS feeds with images every 15 minutes.
+- Peripherall: https://cardboardclub.github.io/trends-now/feed.html?key=… — same filters as the Peripherall News Feed, served by Peripherall's key-gated `/api/widget/feed`.

@@ -12,7 +12,7 @@ import urllib.parse
 from fetch import http
 
 TZ = 480  # minutes behind UTC: Pacific
-RANGES = {"3m": "today 3-m", "12m": "today 12-m", "5y": "today 5-y"}
+RANGES = {"7d": "now 7-d", "3m": "today 3-m"}  # hourly for Today / 3 days, daily for 7 / 30 days
 BASE = "https://trends.google.com/trends/api"
 
 
@@ -114,7 +114,7 @@ def category(cat, geo, prev):
     grouped = [t for g in cat["groups"].values() for t in g]
     terms = [t for t in cat.get("order", []) if t in grouped] + [t for t in grouped if t not in cat.get("order", [])]
     # largest first, using the last run's 12-month averages when we have them
-    last = (prev or {}).get("ranges", {}).get("12m", {}).get("series", {})
+    last = (prev or {}).get("ranges", {}).get("3m", {}).get("series", {})
     if last:
         terms.sort(key=lambda t: -(sum(last[t]) / len(last[t]) if last.get(t) else 0))
     data = {"key": cat["key"], "label": cat["label"], "groups": cat["groups"],
