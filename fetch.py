@@ -5,8 +5,10 @@ volume, growth, start/end, categories, breakdown). Fallback: the public RSS feed
 (top 10 only). If both fail, the last published data.json is reused and marked stale.
 """
 import json
+import re
 import sys
 import time
+import http.cookiejar
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -29,6 +31,10 @@ CATEGORIES = {
 }
 
 
+JAR = http.cookiejar.CookieJar()
+OPENER = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(JAR))
+
+
 def http(url, data=None, headers=None, tries=3):
     h = {"User-Agent": UA, "Accept-Language": "en-US,en;q=0.9"}
     h.update(headers or {})
@@ -36,7 +42,7 @@ def http(url, data=None, headers=None, tries=3):
     for i in range(tries):
         try:
             req = urllib.request.Request(url, data=data, headers=h)
-            with urllib.request.urlopen(req, timeout=30) as r:
+            with OPENER.open(req, timeout=30) as r:
                 return r.read().decode("utf-8", "replace")
         except Exception as exc:  # retry with backoff
             last = exc
@@ -86,9 +92,21 @@ def first_article(news):
     return None
 
 
+XSRF = BUILD = None
+
+
 def fetch_live():
     errors = []
-    for lang, news in (("en", NUM_NEWS), ("en", 0), ("en-US", NUM_NEWS), ("en-US", 0)):
+    # Pick up Google's session cookies the way a browser visiting the page would.
+    page = http("https://trends.google.com/trending?geo=" + GEO + "&hl=en-US")
+    print("cookies:", sorted(c.name for c in JAR), "page bytes:", len(page))
+    global XSRF, BUILD
+    m = re.search(r'"SNlM0e":"([^"]+)"', page)
+    XSRF = m.group(1) if m else None
+    m = re.search(r'"cfb2h":"([^"]+)"', page)
+    BUILD = m.group(1) if m else None
+    print("xsrf:", bool(XSRF), "build:", BUILD)
+    for lang, news in (("en-US", 0), ("en", 0), ("en-US", NUM_NEWS), ("en", NUM_NEWS)):
         try:
             trends = fetch_live_once(lang, news)
             print(f"live ok with lang={lang} num_news={news}")
@@ -101,9 +119,13 @@ def fetch_live():
 def fetch_live_once(lang, num_news):
     inner = json.dumps([None, None, GEO, num_news, lang, HOURS, 1])
     freq = json.dumps([[["i0OFE", inner, None, "generic"]]])
-    body = urllib.parse.urlencode({"f.req": freq}).encode()
+    form = {"f.req": freq}
+    if XSRF:
+        form["at"] = XSRF
+    body = urllib.parse.urlencode(form).encode()
     url = ("https://trends.google.com/_/TrendsUi/data/batchexecute"
-           "?rpcids=i0OFE&source-path=%2Ftrending&hl=" + lang)
+           "?rpcids=i0OFE&source-path=%2Ftrending&hl=" + lang
+           + ("&bl=" + BUILD if BUILD else "") + "&rt=c")
     text = http(url, data=body, headers={
         "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
         "Origin": "https://trends.google.com",
