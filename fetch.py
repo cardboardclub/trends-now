@@ -1,6 +1,6 @@
 """Pull Google Trends "Trending now" for one country and write data.json.
 
-Primary source: the internal endpoint behind trends.google.com/trending (full list,
+Primary source: the trend list embedded in trends.google.com/trending (full list,
 volume, growth, start/end, categories, breakdown). Fallback: the public RSS feed
 (top 10 only). If both fail, the last published data.json is reused and marked stale.
 """
@@ -16,7 +16,6 @@ from email.utils import parsedate_to_datetime
 
 GEO = "US"
 HOURS = 168  # past 7 days; the page filters 4h / 24h / 48h client-side
-NUM_NEWS = 1
 PAGES_URL = "https://cardboardclub.github.io/trends-now/data.json"
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/131.0 Safari/537.36")
@@ -92,81 +91,18 @@ def first_article(news):
     return None
 
 
-XSRF = BUILD = None
-
-
 def fetch_live():
-    errors = []
-    # Pick up Google's session cookies the way a browser visiting the page would.
+    """Read the trend list Google embeds in the Trending Now page itself (block ds:0)."""
     page = http(f"https://trends.google.com/trending?geo={GEO}&hl=en-US&hours={HOURS}")
-    print("cookies:", sorted(c.name for c in JAR), "page bytes:", len(page))
-    global XSRF, BUILD
-    m = re.search(r'"SNlM0e":"([^"]+)"', page)
-    XSRF = m.group(1) if m else None
-    m = re.search(r'"cfb2h":"([^"]+)"', page)
-    BUILD = m.group(1) if m else None
-    print("xsrf:", bool(XSRF), "build:", BUILD)
-    keys = re.findall(r"AF_initDataCallback\(\{key: '([^']+)'", page)
-    print("init blocks:", keys, "| 'seahawks' in page:", "seahawks" in page.lower())
-    for m in re.finditer(r"AF_initDataCallback\(\{key: '([^']+)'.*?data:(.*?), sideChannel:", page, re.S):
-        raw = m.group(2)
-        try:
-            d = json.loads(raw)
-            shape = [type(x).__name__ + (f"[{len(x)}]" if isinstance(x, list) else "") for x in d] if isinstance(d, list) else type(d).__name__
-        except ValueError as exc:
-            shape = f"unparsed ({exc})"
-        print("BLOCK", m.group(1), "chars", len(raw), "shape", shape)
-        print("BLOCK-HEAD", m.group(1), raw[:2500])
-    for lang, news in (("en-US", 0), ("en", 0), ("en-US", NUM_NEWS), ("en", NUM_NEWS)):
-        try:
-            trends = fetch_live_once(lang, news)
-            print(f"live ok with lang={lang} num_news={news}")
-            return trends
-        except Exception as exc:
-            errors.append(f"{lang}/{news}: {exc}")
-    raise RuntimeError(" | ".join(errors))
-
-
-def fetch_live_once(lang, num_news):
-    inner = json.dumps([None, None, GEO, num_news, lang, HOURS, 1])
-    freq = json.dumps([[["i0OFE", inner, None, "generic"]]])
-    form = {"f.req": freq}
-    if XSRF:
-        form["at"] = XSRF
-    body = urllib.parse.urlencode(form).encode()
-    url = ("https://trends.google.com/_/TrendsUi/data/batchexecute"
-           "?rpcids=i0OFE&source-path=%2Ftrending&hl=" + lang
-           + ("&bl=" + BUILD if BUILD else "") + "&rt=c")
-    text = http(url, data=body, headers={
-        "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
-        "Origin": "https://trends.google.com",
-        "X-Same-Domain": "1",
-        "Referer": "https://trends.google.com/trending?geo=" + GEO,
-    })
-    text = text.split("\n", 1)[1] if text.startswith(")]}'") else text
     payload = None
-    for line in text.splitlines():
-        line = line.strip()
-        if not line.startswith("["):
-            continue
-        try:
-            arr = json.loads(line)
-        except ValueError:
-            continue
-        for node in walk(arr):
-            if (isinstance(node, list) and len(node) > 2 and node[0] == "wrb.fr"
-                    and node[1] == "i0OFE"):
-                if not isinstance(node[2], str):
-                    raise RuntimeError(f"server rejected request: {json.dumps(node)[:200]}")
-                payload = json.loads(node[2])
-                break
-        if payload is not None:
+    for m in re.finditer(r"AF_initDataCallback\(\{key: '([^']+)'.*?data:(.*?), sideChannel:", page, re.S):
+        if m.group(1) == "ds:0":
+            payload = json.loads(m.group(2))
             break
     if payload is None:
-        raise RuntimeError("no i0OFE payload; head: " + text[:300])
+        raise RuntimeError(f"no ds:0 block in page ({len(page)} bytes)")
 
     items = payload[1] if len(payload) > 1 and isinstance(payload[1], list) else payload
-    print("raw sample:", json.dumps(items[:2])[:3000])
     trends = []
     for rank, it in enumerate(items):
         if not isinstance(it, list) or not it or not isinstance(it[0], str):

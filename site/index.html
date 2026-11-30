@@ -151,7 +151,7 @@ function filtered() {
 function row(t) {
   const kw = t.kw || [], shown = kw.slice(0, 3);
   const sub = (t.cats || []).filter(c => c !== "Other").join(" · ");
-  const img = t.img ? `<img class="thumb" src="${esc(t.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'">` : `<div class="thumb"></div>`;
+  const img = t.img ? `<img class="thumb" src="${esc(t.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : "";
   const news = t.news && t.news.url ? `<a class="news" href="${esc(t.news.url)}" target="_blank" rel="noopener">${esc(t.news.title)}${t.news.source ? " · " + esc(t.news.source) : ""}</a>` : "";
   return `<tr>
     <td><div class="trend">${img}<div style="min-width:0">
