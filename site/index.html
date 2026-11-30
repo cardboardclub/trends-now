@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trending now · US</title>
+<style>
+:root{--bg:#131314;--panel:#1e1f20;--line:#2d2f31;--text:#e3e3e3;--muted:#9aa0a6;--chip:#a8c7fa;--green:#6dd58c;--greenbg:#0f3d1f;--grey:#c4c7c5;--greybg:#303134;--hover:#26282a}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 "Google Sans",Roboto,"Segoe UI",system-ui,-apple-system,Arial,sans-serif}
+a{color:inherit;text-decoration:none}
+.bar{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;background:var(--bg);border-bottom:1px solid var(--line)}
+.bar select,.bar input[type=search]{background:transparent;color:var(--text);border:1px solid #5f6368;border-radius:8px;padding:6px 10px;font:inherit;font-size:13px;outline:none}
+.bar select option{background:var(--panel)}
+.bar input[type=search]{flex:1;min-width:120px}
+.bar label{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);cursor:pointer;white-space:nowrap}
+.bar input[type=checkbox]{accent-color:var(--chip)}
+table{width:100%;border-collapse:collapse}
+thead th{position:sticky;top:var(--barh,53px);z-index:1;background:var(--bg);text-align:left;font-weight:500;font-size:13px;color:var(--text);padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+th.sortable{cursor:pointer}
+th.sortable:hover{color:var(--chip)}
+td{padding:12px;border-bottom:1px solid var(--line);vertical-align:middle}
+tbody tr:hover{background:var(--hover)}
+.trend{display:flex;align-items:center;gap:14px;min-width:0}
+.thumb{flex:0 0 64px;width:64px;height:64px;border-radius:8px;object-fit:cover;background:var(--greybg)}
+.title{font-size:17px;font-weight:500;overflow-wrap:anywhere}
+.title:hover{text-decoration:underline}
+.sub{font-size:12px;color:var(--muted);margin-top:3px}
+.vol{font-size:17px;font-weight:500;white-space:nowrap}
+.growth{font-size:12px;color:var(--muted);white-space:nowrap}
+.started{font-size:16px;white-space:nowrap}
+.pill{display:inline-flex;white-space:nowrap;align-items:center;gap:4px;margin-top:4px;padding:1px 8px;border-radius:6px;font-size:12px;font-weight:500}
+.pill.on{background:var(--greenbg);color:var(--green)}
+.pill.off{background:var(--greybg);color:var(--grey)}
+.chips{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px}
+.chips a{text-decoration:underline dotted;text-underline-offset:3px}
+.chips a:hover{color:var(--chip)}
+.more{font-size:12px;color:var(--muted)}
+.news{font-size:12px;color:var(--muted);margin-top:6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.news:hover{color:var(--chip)}
+.foot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;font-size:12px;color:var(--muted)}
+.pager{display:flex;align-items:center;gap:4px}
+.pager button{background:transparent;border:0;color:var(--text);font-size:18px;width:32px;height:32px;border-radius:50%;cursor:pointer}
+.pager button:disabled{color:#5f6368;cursor:default}
+.pager button:not(:disabled):hover{background:var(--hover)}
+.empty{padding:40px 12px;text-align:center;color:var(--muted)}
+.stale{color:#f2b8b5}
+@media (max-width:760px){.c-break{display:none}}
+@media (max-width:520px){.thumb{display:none}.title{font-size:15px}.vol{font-size:15px}.started{font-size:14px}td{padding:10px 8px}}
+</style>
+</head>
+<body>
+<div class="bar" id="bar">
+  <select id="hours" title="Started trending">
+    <option value="4">Past 4 hours</option>
+    <option value="24">Past 24 hours</option>
+    <option value="48">Past 48 hours</option>
+    <option value="168" selected>Past 7 days</option>
+  </select>
+  <select id="cat" title="Category"><option value="">All categories</option></select>
+  <select id="sort" title="Sort">
+    <option value="rel">By relevance</option>
+    <option value="vol">By search volume</option>
+    <option value="new">By recency</option>
+    <option value="title">By title</option>
+  </select>
+  <label><input type="checkbox" id="active"> Active only</label>
+  <input type="search" id="q" placeholder="Search trends">
+</div>
+
+<table>
+  <thead><tr>
+    <th class="sortable" data-sort="title">Trends</th>
+    <th class="sortable" data-sort="vol">Search volume</th>
+    <th class="sortable" data-sort="new">Started</th>
+    <th class="c-break">Trend breakdown</th>
+  </tr></thead>
+  <tbody id="rows"></tbody>
+</table>
+<div class="empty" id="empty" hidden>Loading…</div>
+
+<div class="foot">
+  <span id="stamp"></span>
+  <div class="pager">
+    <span id="range"></span>
+    <button id="prev" aria-label="Previous page">‹</button>
+    <button id="next" aria-label="Next page">›</button>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+const ROWS = Math.max(5, Math.min(200, +params.get("rows") || 25));
+const TZ = "America/Los_Angeles";
+let data = {trends: []}, page = 0;
+
+const store = {
+  get(k) { try { return localStorage.getItem("tn_" + k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem("tn_" + k, v); } catch (e) {} }
+};
+
+// Settings: URL parameter wins, then the last choice, then the default.
+for (const id of ["hours", "cat", "sort"]) {
+  const v = params.get(id) ?? store.get(id);
+  if (v != null) $(id).dataset.want = v;
+}
+$("active").checked = (params.get("active") ?? store.get("active")) === "1";
+
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const explore = q => `https://trends.google.com/trends/explore?q=${encodeURIComponent(q)}&geo=${data.geo || "US"}&date=now%207-d`;
+
+function vol(v) {
+  if (v == null) return "—";
+  if (v >= 1e6) return +(v / 1e6).toFixed(1) + "M+";
+  if (v >= 1e3) return +(v / 1e3).toFixed(1) + "K+";
+  return v + "+";
+}
+
+function ago(s) {
+  if (!s) return "—";
+  const m = Math.max(0, (Date.now() / 1000 - s) / 60);
+  if (m < 60) return Math.round(m) + " min ago";
+  const h = m / 60;
+  if (h < 24) return Math.round(h) + (Math.round(h) === 1 ? " hour ago" : " hours ago");
+  const d = Math.round(h / 24);
+  return d + (d === 1 ? " day ago" : " days ago");
+}
+
+function pacific(s) {
+  return new Date(s * 1000).toLocaleString("en-US", {timeZone: TZ, month: "numeric", day: "numeric", year: "2-digit", hour: "numeric", minute: "2-digit"}) + " PT";
+}
+
+function filtered() {
+  const now = Date.now() / 1000, hours = +$("hours").value, cat = $("cat").value;
+  const q = $("q").value.trim().toLowerCase(), activeOnly = $("active").checked;
+  let list = data.trends.filter(t =>
+    (!t.s || now - t.s <= hours * 3600) &&
+    (!cat || (t.cats || []).includes(cat)) &&
+    (!activeOnly || !t.e) &&
+    (!q || t.t.toLowerCase().includes(q) || (t.kw || []).some(k => k.toLowerCase().includes(q))));
+  const by = {
+    rel: (a, b) => a.rank - b.rank,
+    vol: (a, b) => (b.v ?? -1) - (a.v ?? -1) || a.rank - b.rank,
+    new: (a, b) => (b.s ?? 0) - (a.s ?? 0),
+    title: (a, b) => a.t.localeCompare(b.t)
+  }[$("sort").value];
+  return list.sort(by);
+}
+
+function row(t) {
+  const kw = t.kw || [], shown = kw.slice(0, 3);
+  const sub = (t.cats || []).filter(c => c !== "Other").join(" · ");
+  const img = t.img ? `<img class="thumb" src="${esc(t.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'">` : `<div class="thumb"></div>`;
+  const news = t.news && t.news.url ? `<a class="news" href="${esc(t.news.url)}" target="_blank" rel="noopener">${esc(t.news.title)}${t.news.source ? " · " + esc(t.news.source) : ""}</a>` : "";
+  return `<tr>
+    <td><div class="trend">${img}<div style="min-width:0">
+      <a class="title" href="${explore(t.t)}" target="_blank" rel="noopener">${esc(t.t)}</a>
+      ${sub ? `<div class="sub">${esc(sub)}</div>` : ""}${news}</div></div></td>
+    <td><div class="vol">${vol(t.v)}</div>${t.g ? `<div class="growth">↑ ${Number(t.g).toLocaleString()}%</div>` : ""}</td>
+    <td><div class="started">${ago(t.s)}</div>${t.e ? `<span class="pill off">Lasted ${dur(t.e - t.s)}</span>` : `<span class="pill on">↗ Active</span>`}</td>
+    <td class="c-break"><div class="chips">${shown.map(k => `<a href="${explore(k)}" target="_blank" rel="noopener">${esc(k)}</a>`).join("")}
+      ${kw.length > 3 ? `<span class="more">+ ${kw.length - 3} more</span>` : ""}</div></td>
+  </tr>`;
+}
+
+function dur(sec) {
+  const h = Math.round(sec / 3600);
+  return h < 1 ? "<1 hr" : h < 48 ? h + " hrs" : Math.round(h / 24) + " days";
+}
+
+function render() {
+  const list = filtered(), pages = Math.max(1, Math.ceil(list.length / ROWS));
+  page = Math.min(page, pages - 1);
+  const slice = list.slice(page * ROWS, page * ROWS + ROWS);
+  $("rows").innerHTML = slice.map(row).join("");
+  $("empty").hidden = slice.length > 0;
+  $("empty").textContent = data.trends.length ? "No trends match these filters." : "Loading…";
+  $("range").textContent = list.length ? `${page * ROWS + 1}–${page * ROWS + slice.length} of ${list.length.toLocaleString()}` : "";
+  $("prev").disabled = page === 0;
+  $("next").disabled = page >= pages - 1;
+}
+
+function fillCategories() {
+  const cats = [...new Set(data.trends.flatMap(t => t.cats || []))].sort();
+  const sel = $("cat"), want = sel.dataset.want ?? sel.value;
+  sel.innerHTML = `<option value="">All categories</option>` + cats.map(c => `<option>${esc(c)}</option>`).join("");
+  if (cats.includes(want)) sel.value = want;
+  sel.hidden = cats.length === 0;
+}
+
+async function load() {
+  try {
+    const r = await fetch("data.json?_=" + Date.now(), {cache: "no-store"});
+    data = await r.json();
+    fillCategories();
+    const src = data.source === "rss" ? " · top 10 only (live list unavailable)" : "";
+    $("stamp").innerHTML = `Updated ${pacific(data.updated)}${src}` + (data.stale ? ` <span class="stale">· stale</span>` : "");
+  } catch (e) {
+    $("stamp").textContent = "Couldn't load trends right now.";
+  }
+  render();
+}
+
+for (const id of ["hours", "sort"]) {
+  const want = $(id).dataset.want;
+  if (want && [...$(id).options].some(o => o.value === want)) $(id).value = want;
+}
+for (const id of ["hours", "cat", "sort", "active"]) {
+  $(id).addEventListener("change", () => {
+    store.set(id, id === "active" ? ($("active").checked ? "1" : "0") : $(id).value);
+    page = 0; render();
+  });
+}
+$("q").addEventListener("input", () => { page = 0; render(); });
+$("prev").onclick = () => { page--; render(); scrollTo(0, 0); };
+$("next").onclick = () => { page++; render(); scrollTo(0, 0); };
+document.querySelectorAll("th.sortable").forEach(th => th.onclick = () => {
+  $("sort").value = th.dataset.sort; store.set("sort", th.dataset.sort); page = 0; render();
+});
+new ResizeObserver(() => document.documentElement.style.setProperty("--barh", $("bar").offsetHeight + "px")).observe($("bar"));
+
+load();
+setInterval(load, 10 * 60 * 1000);
+</script>
+</body>
+</html>
