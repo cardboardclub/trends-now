@@ -87,11 +87,23 @@ def first_article(news):
 
 
 def fetch_live():
-    inner = json.dumps([None, None, GEO, NUM_NEWS, "en-US", HOURS, 1])
+    errors = []
+    for lang, news in (("en", NUM_NEWS), ("en", 0), ("en-US", NUM_NEWS), ("en-US", 0)):
+        try:
+            trends = fetch_live_once(lang, news)
+            print(f"live ok with lang={lang} num_news={news}")
+            return trends
+        except Exception as exc:
+            errors.append(f"{lang}/{news}: {exc}")
+    raise RuntimeError(" | ".join(errors))
+
+
+def fetch_live_once(lang, num_news):
+    inner = json.dumps([None, None, GEO, num_news, lang, HOURS, 1])
     freq = json.dumps([[["i0OFE", inner, None, "generic"]]])
     body = urllib.parse.urlencode({"f.req": freq}).encode()
     url = ("https://trends.google.com/_/TrendsUi/data/batchexecute"
-           "?rpcids=i0OFE&source-path=%2Ftrending&hl=en-US")
+           "?rpcids=i0OFE&source-path=%2Ftrending&hl=" + lang)
     text = http(url, data=body, headers={
         "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
         "Origin": "https://trends.google.com",
@@ -109,7 +121,9 @@ def fetch_live():
             continue
         for node in walk(arr):
             if (isinstance(node, list) and len(node) > 2 and node[0] == "wrb.fr"
-                    and node[1] == "i0OFE" and isinstance(node[2], str)):
+                    and node[1] == "i0OFE"):
+                if not isinstance(node[2], str):
+                    raise RuntimeError(f"server rejected request: {json.dumps(node)[:200]}")
                 payload = json.loads(node[2])
                 break
         if payload is not None:
